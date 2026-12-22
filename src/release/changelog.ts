@@ -4,7 +4,7 @@
  * Generates beautiful, categorized markdown changelogs from conventional commits.
  */
 
-import type { ConventionalCommit, ReleaseRule } from '../core/types.js'
+import type { ConventionalCommit, NonConventionalCommit, ReleaseRule } from '../core/types.js'
 
 interface ChangelogSection {
   title: string
@@ -22,11 +22,15 @@ export function generateChangelog(
     includeBody?: boolean
     /** Appended as a "Full Changelog" link, e.g. https://github.com/o/r/compare/v1.0.0...v1.1.0 */
     compareUrl?: string
+    /** When set, a last section of this title lists commits with an unmapped type and nonConventionalCommits. */
+    otherSectionTitle?: string
+    nonConventionalCommits?: NonConventionalCommit[]
   } = {}
 ): string {
-  const { repositoryUrl, includeBody = false, compareUrl } = options
+  const { repositoryUrl, includeBody = false, compareUrl, otherSectionTitle, nonConventionalCommits = [] } = options
+  const otherNonConventional = otherSectionTitle ? nonConventionalCommits : []
 
-  if (commits.length === 0 && !compareUrl) {
+  if (commits.length === 0 && otherNonConventional.length === 0 && !compareUrl) {
     return ''
   }
 
@@ -47,15 +51,19 @@ export function generateChangelog(
   // Build the markdown
   const parts: string[] = []
 
+  const pushCommit = (commit: ConventionalCommit): void => {
+    parts.push(formatCommitLine(commit, repositoryUrl))
+
+    if (includeBody && commit.body) {
+      parts.push(formatBody(commit.body))
+    }
+  }
+
   // Breaking changes section (always first if present)
   if (breakingChanges.length > 0) {
     parts.push('### 💥 Breaking Changes\n')
     for (const commit of breakingChanges) {
-      parts.push(formatCommitLine(commit, repositoryUrl))
-
-      if (includeBody && commit.body) {
-        parts.push(formatBody(commit.body))
-      }
+      pushCommit(commit)
 
       // Include breaking change details from footer
       const breakingFooter = commit.footers.find(f => f.key === 'BREAKING CHANGE' || f.key === 'BREAKING-CHANGE')
@@ -74,13 +82,23 @@ export function generateChangelog(
 
     parts.push(`### ${section.title}\n`)
     for (const commit of nonBreaking) {
-      parts.push(formatCommitLine(commit, repositoryUrl))
-
-      if (includeBody && commit.body) {
-        parts.push(formatBody(commit.body))
-      }
+      pushCommit(commit)
     }
     parts.push('')
+  }
+
+  if (otherSectionTitle) {
+    const unmapped = commits.filter(c => !c.breaking && !sectionMap.has(c.type))
+    if (unmapped.length > 0 || otherNonConventional.length > 0) {
+      parts.push(`### ${otherSectionTitle}\n`)
+      for (const commit of unmapped) {
+        pushCommit(commit)
+      }
+      for (const commit of otherNonConventional) {
+        parts.push(`- ${commit.subject}${formatHash(commit.hash, repositoryUrl)}`)
+      }
+      parts.push('')
+    }
   }
 
   if (compareUrl) {
@@ -95,9 +113,18 @@ export function generateChangelog(
  */
 function formatCommitLine(commit: ConventionalCommit, repositoryUrl?: string): string {
   const scope = commit.scope ? `**${commit.scope}:** ` : ''
-  const hash = commit.hash ? (repositoryUrl ? ` ([${commit.hash.slice(0, 7)}](${repositoryUrl}/commit/${commit.hash}))` : ` (${commit.hash.slice(0, 7)})`) : ''
 
-  return `- ${scope}${commit.description}${hash}`
+  return `- ${scope}${commit.description}${formatHash(commit.hash, repositoryUrl)}`
+}
+
+/**
+ * Format the short hash suffix of a changelog line, linked when the repository is known.
+ */
+function formatHash(hash: string, repositoryUrl?: string): string {
+  if (!hash) return ''
+
+  const short = hash.slice(0, 7)
+  return repositoryUrl ? ` ([${short}](${repositoryUrl}/commit/${hash}))` : ` (${short})`
 }
 
 /**

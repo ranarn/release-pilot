@@ -157,6 +157,43 @@ describe('generateChangelog', () => {
     expect(changelog).not.toContain('Full Changelog')
   })
 
+  it('should list unmapped types and non-conventional commits after the rule sections and before the compare link', () => {
+    const commits = [makeCommit({ type: 'wip', scope: 'ui', description: 'half a page', hash: 'ccc3333' }), makeCommit({ type: 'fix', description: 'fix crash', hash: 'bbb2222' })]
+    const changelog = generateChangelog(commits, DEFAULT_RULES, {
+      otherSectionTitle: 'Other',
+      nonConventionalCommits: [{ subject: 'Update readme', hash: 'ddd4444555' }],
+      repositoryUrl: 'https://github.com/o/r',
+      compareUrl: 'https://github.com/o/r/compare/v1.0.0...v1.0.1',
+    })
+    expect(changelog).toBe(
+      [
+        '### 🐛 Bug Fixes\n',
+        '- fix crash ([bbb2222](https://github.com/o/r/commit/bbb2222))\n',
+        '### Other\n',
+        '- **ui:** half a page ([ccc3333](https://github.com/o/r/commit/ccc3333))',
+        '- Update readme ([ddd4444](https://github.com/o/r/commit/ddd4444555))\n',
+        '**Full Changelog**: https://github.com/o/r/compare/v1.0.0...v1.0.1',
+      ].join('\n')
+    )
+  })
+
+  it('should list only non-conventional commits when there is nothing else', () => {
+    const changelog = generateChangelog([], DEFAULT_RULES, { otherSectionTitle: 'Other', nonConventionalCommits: [{ subject: 'Update readme', hash: 'ddd4444' }] })
+    expect(changelog).toBe('### Other\n\n- Update readme (ddd4444)')
+  })
+
+  it('should list a breaking commit with an unmapped type only under Breaking Changes', () => {
+    const commits = [makeCommit({ type: 'wip', breaking: true, description: 'drop v1', hash: 'eee5555' })]
+    const changelog = generateChangelog(commits, DEFAULT_RULES, { otherSectionTitle: 'Other' })
+    expect(changelog).toBe('### 💥 Breaking Changes\n\n- drop v1 (eee5555)')
+  })
+
+  it('should ignore non-conventional commits when the section title is empty', () => {
+    const nonConventionalCommits = [{ subject: 'Update readme', hash: 'ddd4444' }]
+    expect(generateChangelog([makeCommit({ type: 'wip' })], DEFAULT_RULES, { otherSectionTitle: '', nonConventionalCommits })).toBe('')
+    expect(generateChangelog([], DEFAULT_RULES, { nonConventionalCommits })).toBe('')
+  })
+
   it('should order sections by rule definition order', () => {
     const commits = [makeCommit({ type: 'fix', description: 'fix bug' }), makeCommit({ type: 'feat', description: 'new feature' })]
     const changelog = generateChangelog(commits, DEFAULT_RULES)

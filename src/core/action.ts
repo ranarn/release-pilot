@@ -15,7 +15,7 @@ import * as semver from 'semver'
 import { createAnnotatedTag, createLightweightTag, forceUpdateTag, getBranchFromRef, getCommitsBetween, isPullRequest, isShallowClone, listTags, setupGit } from '../git/git.js'
 import { createRelease, findRelease, publishRelease, uploadReleaseAssets } from '../git/github.js'
 import { generateChangelog } from '../release/changelog.js'
-import { isSkipCi, parseCommits } from '../release/commits.js'
+import { isSkipCi, listNonConventionalCommits, parseCommits } from '../release/commits.js'
 import { parseReleaseFiles, selectReleaseFiles } from '../release/files.js'
 import { determineBump, mergeRules, parseCustomRules } from '../release/rules.js'
 import { writeSummary } from '../release/summary.js'
@@ -49,6 +49,7 @@ function getConfig(): ActionConfig {
     dryRun: core.getBooleanInput('dry-run'),
     customRules: parseCustomRules(customRulesInput),
     includeBodyInChangelog: core.getBooleanInput('include-body-in-changelog'),
+    changelogOtherSection: core.getInput('changelog-other-section'),
     bumpMinorPreMajor: core.getBooleanInput('bump-minor-pre-major'),
     majorTag: core.getBooleanInput('major-tag'),
     minorTag: core.getBooleanInput('minor-tag'),
@@ -240,6 +241,8 @@ export async function run(): Promise<void> {
     repositoryUrl,
     includeBody: config.includeBodyInChangelog,
     compareUrl: result.previousTag ? `${repositoryUrl}/compare/${result.previousTag}...${result.tag}` : undefined,
+    otherSectionTitle: config.changelogOtherSection,
+    nonConventionalCommits: listNonConventionalCommits(rawCommits),
   })
 
   core.setOutput('changelog', changelog)
@@ -344,6 +347,8 @@ async function createMissingRelease(latestTag: TagInfo, tags: TagInfo[], config:
     repositoryUrl,
     includeBody: config.includeBodyInChangelog,
     compareUrl: previousTag ? `${repositoryUrl}/compare/${previousTag.name}...${latestTag.name}` : undefined,
+    otherSectionTitle: config.changelogOtherSection,
+    nonConventionalCommits: listNonConventionalCommits(rawCommits),
   })
 
   const release = await createRelease({

@@ -13,7 +13,7 @@
  * - Squash merge PR title parsing
  */
 
-import type { ConventionalCommit, Footer } from '../core/types.js'
+import type { ConventionalCommit, Footer, NonConventionalCommit } from '../core/types.js'
 
 /**
  * Regex to parse the conventional commit header.
@@ -38,6 +38,12 @@ const FOOTER_REGEX = /^(BREAKING[ -]CHANGE|[\w-]+)\s*:\s*(.*)$/
  */
 const FOOTER_HASH_REGEX = /^([\w-]+)\s+(#.*)$/
 
+/** Trailing PR number GitHub adds to squash merge subjects: "description (#123)". */
+const SQUASH_PR_SUFFIX_REGEX = /\s*\(#\d+\)\s*$/
+
+/** Subjects git and GitHub generate for merge commits. */
+const MERGE_SUBJECT_REGEX = /^Merge (pull request #\d+|(remote-tracking )?branch(es)? '|tags? '|commit ')/
+
 /**
  * Parse a single commit message into a ConventionalCommit object.
  *
@@ -49,8 +55,7 @@ export function parseCommit(message: string, hash: string = ''): ConventionalCom
 
   if (!headerLine) return null
 
-  // Handle squash merge format: "feat: description (#123)"
-  const cleanHeader = headerLine.replace(/\s*\(#\d+\)\s*$/, '')
+  const cleanHeader = headerLine.replace(SQUASH_PR_SUFFIX_REGEX, '')
 
   const headerMatch = cleanHeader.match(HEADER_REGEX)
   if (!headerMatch) return null
@@ -168,4 +173,26 @@ export function parseCommits(commits: Array<{ message: string; hash: string }>):
   }
 
   return parsed
+}
+
+/**
+ * The commits parseCommits() drops that are still worth listing in a changelog:
+ * everything but merge and [skip ci] commits, reduced to their subject line.
+ */
+export function listNonConventionalCommits(commits: Array<{ message: string; hash: string }>): NonConventionalCommit[] {
+  const listed: NonConventionalCommit[] = []
+
+  for (const { message, hash } of commits) {
+    if (isSkipCi(message) || parseCommit(message, hash)) continue
+
+    const header = message.trim().split('\n')[0]?.trim() ?? ''
+    if (MERGE_SUBJECT_REGEX.test(header)) continue
+
+    const subject = header.replace(SQUASH_PR_SUFFIX_REGEX, '')
+    if (subject) {
+      listed.push({ subject, hash })
+    }
+  }
+
+  return listed
 }

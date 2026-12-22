@@ -25,6 +25,14 @@ export interface ConventionalCommit {
   hash: string
 }
 
+/** A commit that does not follow Conventional Commits, as listed in a changelog. */
+export interface NonConventionalCommit {
+  /** The subject line, without a trailing squash PR number. */
+  subject: string
+  /** The commit SHA. */
+  hash: string
+}
+
 /** A footer entry from a conventional commit. */
 export interface Footer {
   key: string
@@ -78,6 +86,8 @@ export interface ActionConfig {
   dryRun: boolean
   customRules: ReleaseRule[]
   includeBodyInChangelog: boolean
+  /** Title of the changelog section for commits no other section covers; empty disables it. */
+  changelogOtherSection: string
   /** Below 1.0.0, turn major bumps (e.g. breaking changes) into minor bumps. */
   bumpMinorPreMajor: boolean
   /** Create/update a floating major version tag (e.g., v2 → latest v2.x.x). */

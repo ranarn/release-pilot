@@ -30244,8 +30244,9 @@ async function publishRelease(options) {
 
 // src/release/changelog.ts
 function generateChangelog(commits, rules, options = {}) {
-  const { repositoryUrl, includeBody = false, compareUrl } = options;
-  if (commits.length === 0 && !compareUrl) {
+  const { repositoryUrl, includeBody = false, compareUrl, otherSectionTitle, nonConventionalCommits = [] } = options;
+  const otherNonConventional = otherSectionTitle ? nonConventionalCommits : [];
+  if (commits.length === 0 && otherNonConventional.length === 0 && !compareUrl) {
     return "";
   }
   const sectionMap = /* @__PURE__ */ new Map();
@@ -30257,13 +30258,16 @@ function generateChangelog(commits, rules, options = {}) {
   const sections = groupCommits(commits, sectionMap);
   const breakingChanges = commits.filter((c) => c.breaking);
   const parts = [];
+  const pushCommit = (commit) => {
+    parts.push(formatCommitLine(commit, repositoryUrl));
+    if (includeBody && commit.body) {
+      parts.push(formatBody(commit.body));
+    }
+  };
   if (breakingChanges.length > 0) {
     parts.push("### \u{1F4A5} Breaking Changes\n");
     for (const commit of breakingChanges) {
-      parts.push(formatCommitLine(commit, repositoryUrl));
-      if (includeBody && commit.body) {
-        parts.push(formatBody(commit.body));
-      }
+      pushCommit(commit);
       const breakingFooter = commit.footers.find((f) => f.key === "BREAKING CHANGE" || f.key === "BREAKING-CHANGE");
       if (breakingFooter) {
         parts.push(`  > ${breakingFooter.value}
@@ -30278,12 +30282,23 @@ function generateChangelog(commits, rules, options = {}) {
     parts.push(`### ${section.title}
 `);
     for (const commit of nonBreaking) {
-      parts.push(formatCommitLine(commit, repositoryUrl));
-      if (includeBody && commit.body) {
-        parts.push(formatBody(commit.body));
-      }
+      pushCommit(commit);
     }
     parts.push("");
+  }
+  if (otherSectionTitle) {
+    const unmapped = commits.filter((c) => !c.breaking && !sectionMap.has(c.type));
+    if (unmapped.length > 0 || otherNonConventional.length > 0) {
+      parts.push(`### ${otherSectionTitle}
+`);
+      for (const commit of unmapped) {
+        pushCommit(commit);
+      }
+      for (const commit of otherNonConventional) {
+        parts.push(`- ${commit.subject}${formatHash(commit.hash, repositoryUrl)}`);
+      }
+      parts.push("");
+    }
   }
   if (compareUrl) {
     parts.push(`**Full Changelog**: ${compareUrl}`);
@@ -30292,8 +30307,12 @@ function generateChangelog(commits, rules, options = {}) {
 }
 function formatCommitLine(commit, repositoryUrl) {
   const scope = commit.scope ? `**${commit.scope}:** ` : "";
-  const hash = commit.hash ? repositoryUrl ? ` ([${commit.hash.slice(0, 7)}](${repositoryUrl}/commit/${commit.hash}))` : ` (${commit.hash.slice(0, 7)})` : "";
-  return `- ${scope}${commit.description}${hash}`;
+  return `- ${scope}${commit.description}${formatHash(commit.hash, repositoryUrl)}`;
+}
+function formatHash(hash, repositoryUrl) {
+  if (!hash) return "";
+  const short = hash.slice(0, 7);
+  return repositoryUrl ? ` ([${short}](${repositoryUrl}/commit/${hash}))` : ` (${short})`;
 }
 function formatBody(body) {
   const bodyLines = body.split("\n").map((line) => `  ${line}`).join("\n");
@@ -30326,11 +30345,13 @@ function groupCommits(commits, sectionMap) {
 var HEADER_REGEX = /^(\w+)(?:\(([^)]*)\))?(!)?\s*:\s*(.+)$/;
 var FOOTER_REGEX = /^(BREAKING[ -]CHANGE|[\w-]+)\s*:\s*(.*)$/;
 var FOOTER_HASH_REGEX = /^([\w-]+)\s+(#.*)$/;
+var SQUASH_PR_SUFFIX_REGEX = /\s*\(#\d+\)\s*$/;
+var MERGE_SUBJECT_REGEX = /^Merge (pull request #\d+|(remote-tracking )?branch(es)? '|tags? '|commit ')/;
 function parseCommit(message, hash = "") {
   const lines = message.trim().split("\n");
   const headerLine = lines[0]?.trim();
   if (!headerLine) return null;
-  const cleanHeader = headerLine.replace(/\s*\(#\d+\)\s*$/, "");
+  const cleanHeader = headerLine.replace(SQUASH_PR_SUFFIX_REGEX, "");
   const headerMatch = cleanHeader.match(HEADER_REGEX);
   if (!headerMatch) return null;
   const [, type, scope, breakingMark, description] = headerMatch;
@@ -30410,6 +30431,19 @@ function parseCommits(commits) {
     }
   }
   return parsed;
+}
+function listNonConventionalCommits(commits) {
+  const listed = [];
+  for (const { message, hash } of commits) {
+    if (isSkipCi(message) || parseCommit(message, hash)) continue;
+    const header = message.trim().split("\n")[0]?.trim() ?? "";
+    if (MERGE_SUBJECT_REGEX.test(header)) continue;
+    const subject = header.replace(SQUASH_PR_SUFFIX_REGEX, "");
+    if (subject) {
+      listed.push({ subject, hash });
+    }
+  }
+  return listed;
 }
 
 // src/release/files.ts
@@ -30720,6 +30754,7 @@ function getConfig() {
     dryRun: getBooleanInput("dry-run"),
     customRules: parseCustomRules(customRulesInput),
     includeBodyInChangelog: getBooleanInput("include-body-in-changelog"),
+    changelogOtherSection: getInput("changelog-other-section"),
     bumpMinorPreMajor: getBooleanInput("bump-minor-pre-major"),
     majorTag: getBooleanInput("major-tag"),
     minorTag: getBooleanInput("minor-tag"),
@@ -30864,7 +30899,9 @@ async function run() {
   const changelog = generateChangelog(commits, rules, {
     repositoryUrl,
     includeBody: config.includeBodyInChangelog,
-    compareUrl: result.previousTag ? `${repositoryUrl}/compare/${result.previousTag}...${result.tag}` : void 0
+    compareUrl: result.previousTag ? `${repositoryUrl}/compare/${result.previousTag}...${result.tag}` : void 0,
+    otherSectionTitle: config.changelogOtherSection,
+    nonConventionalCommits: listNonConventionalCommits(rawCommits)
   });
   setOutput("changelog", changelog);
   if (changelog) {
@@ -30942,7 +30979,9 @@ async function createMissingRelease(latestTag, tags, config, releaseFiles, commi
   const changelog = generateChangelog(parseCommits(rawCommits), mergeRules(config.customRules), {
     repositoryUrl,
     includeBody: config.includeBodyInChangelog,
-    compareUrl: previousTag ? `${repositoryUrl}/compare/${previousTag.name}...${latestTag.name}` : void 0
+    compareUrl: previousTag ? `${repositoryUrl}/compare/${previousTag.name}...${latestTag.name}` : void 0,
+    otherSectionTitle: config.changelogOtherSection,
+    nonConventionalCommits: listNonConventionalCommits(rawCommits)
   });
   const release = await createRelease({
     token: config.token,
