@@ -30211,6 +30211,17 @@ async function listReleases(options) {
   const releases = await octokit.paginate(octokit.rest.repos.listReleases, { owner, repo, per_page: 100 });
   return releases.map((r) => ({ id: r.id, tag: r.tag_name, draft: r.draft, prerelease: r.prerelease, body: r.body ?? "" }));
 }
+async function isDraftRelease(options) {
+  const octokit = getOctokit(options.token);
+  const { owner, repo } = context2.repo;
+  try {
+    const response = await octokit.rest.repos.getRelease({ owner, repo, release_id: options.id });
+    return response.data.draft;
+  } catch (error2) {
+    if (error2.status === 404) return false;
+    throw error2;
+  }
+}
 async function updateRelease(options) {
   const { token, id, tag, title, body } = options;
   const octokit = getOctokit(token);
@@ -30255,7 +30266,7 @@ var HEADER_REGEX = /^(\w+)(?:\(([^)]*)\))?(!)?\s*:\s*(.+)$/;
 var FOOTER_REGEX = /^(BREAKING[ -]CHANGE|[\w-]+)\s*:\s*(.*)$/;
 var FOOTER_HASH_REGEX = /^([\w-]+)\s+(#.*)$/;
 var SQUASH_PR_SUFFIX_REGEX = /\s*\(#\d+\)\s*$/;
-var MERGE_SUBJECT_REGEX = /^Merge (pull request #\d+|(remote-tracking )?branch(es)? '|tags? '|commit ')/;
+var MERGE_SUBJECT_REGEX = /^Merge (pull request #\d+|(remote-tracking )?branch(es)? '|tags? '|commit '|\w+:\/\/|\S+@\S+:)/;
 function parseCommit(message, hash = "") {
   const lines = message.trim().split("\n");
   const headerLine = lines[0]?.trim();
@@ -30357,8 +30368,9 @@ function listNonConventionalCommits(commits) {
 
 // src/release/dependencies.ts
 var TOKEN = "[^\\s<>`]+";
-var UPDATES_LINE_REGEX = new RegExp(`^Updates \`(${TOKEN})\` from (${TOKEN}) to (${TOKEN})$`);
-var SUBJECT_REGEX = new RegExp(`^bump (${TOKEN}) from (${TOKEN}) to (${TOKEN})(?: in (?:/\\S*|the \\S+ directory))?$`, "i");
+var VERSION7 = `\`${TOKEN}\`|${TOKEN}`;
+var UPDATES_LINE_REGEX = new RegExp(`^Updates \`(${TOKEN})\` from (${VERSION7}) to (${VERSION7})$`);
+var SUBJECT_REGEX = new RegExp(`^bump (${TOKEN}) from (${VERSION7}) to (${VERSION7})(?: in (?:/\\S*|the \\S+ directory))?$`, "i");
 function groupDependencyUpdates(commits) {
   const byName = /* @__PURE__ */ new Map();
   const grouped = [];
@@ -30394,9 +30406,12 @@ function packageChanges(message) {
   const matches = lines.size > 0 ? [...lines].map((line) => line.match(UPDATES_LINE_REGEX)) : [commit.description.match(SUBJECT_REGEX)];
   const changes = matches.flatMap((match3) => {
     const [, name, from, to] = match3 ?? [];
-    return name && from && to ? [{ name, from, to }] : [];
+    return name && from && to ? [{ name, from: stripBackticks(from), to: stripBackticks(to) }] : [];
   });
   return changes.length === matches.length ? changes : [];
+}
+function stripBackticks(version) {
+  return version.replaceAll("`", "");
 }
 
 // src/release/changelog.ts
@@ -31191,7 +31206,7 @@ async function refreshDraftWithoutNewTag(tags, config) {
     await writeDraftSummary(draft);
   }
 }
-async function refreshRollingDraft(target, tags, config) {
+async function refreshRollingDraft(target, tags, config, isRetry = false) {
   if (!target) {
     info("No stable tag to draft a release for.");
     return null;
@@ -31212,9 +31227,9 @@ async function refreshRollingDraft(target, tags, config) {
     otherSectionTitle: config.changelogOtherSection || "\u{1F4DD} Other Changes",
     groupDependencies: config.groupDependencyUpdates !== false
   });
-  setOutput("release-changelog", changelog);
   const draft = { tag: target.name, baselineTag: baseline?.name ?? null, changelog };
   if (config.dryRun) {
+    setOutput("release-changelog", changelog);
     info(`\u{1F3DC}\uFE0F The draft release would point at ${target.name} and cover the changes since ${baseline?.name ?? "the first commit"}:`);
     info(withCommandsStopped(changelog));
     return { ...draft, releaseUrl: null };
@@ -31225,6 +31240,15 @@ async function refreshRollingDraft(target, tags, config) {
   }
   const title = formatReleaseTitle(config.releaseTitle, { version: target.version, tag: target.name });
   const existing = drafts[0];
+  if (existing && !await isDraftRelease({ token: config.token, id: existing.id })) {
+    if (isRetry) {
+      warning(`The draft release for ${existing.tag} was also published or deleted during this run \u2014 leaving releases untouched; the next run refreshes the draft.`);
+      return null;
+    }
+    info(`The draft release for ${existing.tag} was published or deleted during this run \u2014 listing releases again.`);
+    return refreshRollingDraft(target, tags, config, true);
+  }
+  setOutput("release-changelog", changelog);
   const releaseUrl = existing ? await updateRelease({ token: config.token, id: existing.id, tag: target.name, title, body }) : (await createRelease({ token: config.token, tag: target.name, title, body, draft: true, prerelease: false })).htmlUrl;
   info(`\u2705 Draft release ${existing ? "updated" : "created"}: ${releaseUrl}`);
   setOutput("release-url", releaseUrl);

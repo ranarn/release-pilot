@@ -42,7 +42,7 @@ const FOOTER_HASH_REGEX = /^([\w-]+)\s+(#.*)$/
 const SQUASH_PR_SUFFIX_REGEX = /\s*\(#\d+\)\s*$/
 
 /** Subjects git and GitHub generate for merge commits. */
-const MERGE_SUBJECT_REGEX = /^Merge (pull request #\d+|(remote-tracking )?branch(es)? '|tags? '|commit ')/
+const MERGE_SUBJECT_REGEX = /^Merge (pull request #\d+|(remote-tracking )?branch(es)? '|tags? '|commit '|\w+:\/\/|\S+@\S+:)/
 
 /**
  * Parse a single commit message into a ConventionalCommit object.

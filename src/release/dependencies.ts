@@ -18,8 +18,10 @@ type PackageChange = Omit<DependencyUpdate, 'count'>
 
 // Names and versions exclude <, > and backticks so they cannot carry HTML tags or code spans into the changelog
 const TOKEN = '[^\\s<>`]+'
-const UPDATES_LINE_REGEX = new RegExp(`^Updates \`(${TOKEN})\` from (${TOKEN}) to (${TOKEN})$`)
-const SUBJECT_REGEX = new RegExp(`^bump (${TOKEN}) from (${TOKEN}) to (${TOKEN})(?: in (?:/\\S*|the \\S+ directory))?$`, 'i')
+// Dependabot wraps commit SHA versions in backticks, which stripBackticks() removes
+const VERSION = `\`${TOKEN}\`|${TOKEN}`
+const UPDATES_LINE_REGEX = new RegExp(`^Updates \`(${TOKEN})\` from (${VERSION}) to (${VERSION})$`)
+const SUBJECT_REGEX = new RegExp(`^bump (${TOKEN}) from (${VERSION}) to (${VERSION})(?: in (?:/\\S*|the \\S+ directory))?$`, 'i')
 
 /**
  * Split commits into the dependency update commits, with their updates per package,
@@ -76,9 +78,13 @@ function packageChanges(message: string): PackageChange[] {
   const matches = lines.size > 0 ? [...lines].map(line => line.match(UPDATES_LINE_REGEX)) : [commit.description.match(SUBJECT_REGEX)]
   const changes = matches.flatMap(match => {
     const [, name, from, to] = match ?? []
-    return name && from && to ? [{ name, from, to }] : []
+    return name && from && to ? [{ name, from: stripBackticks(from), to: stripBackticks(to) }] : []
   })
 
   // Grouping a partly parsed commit would drop the unparsed packages from the changelog
   return changes.length === matches.length ? changes : []
+}
+
+function stripBackticks(version: string): string {
+  return version.replaceAll('`', '')
 }
