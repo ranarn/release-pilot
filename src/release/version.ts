@@ -31,7 +31,7 @@ export function calculateVersion(options: {
       return {
         version: '',
         tag: '',
-        previousVersion: previousTag ? stripPrefix(previousTag, prefix) : null,
+        previousVersion: previousTag ? stripLeadingV(stripPrefix(previousTag, prefix)) : null,
         previousTag,
         bump: 'none',
         isInitial: false,
@@ -117,7 +117,7 @@ export function calculateVersion(options: {
   return {
     version: nextVersion,
     tag: `${prefix}${nextVersion}`,
-    previousVersion,
+    previousVersion: stripLeadingV(previousVersion),
     previousTag,
     bump: effectiveBump,
     isInitial: false,
@@ -149,6 +149,14 @@ export function stripPrefix(tag: string, prefix: string): string {
     return tag.slice(prefix.length)
   }
   return tag
+}
+
+/**
+ * Drop the leading `v` of a version. With an empty prefix a tag's version is its whole
+ * name, so this applies where a version is shown; `TagInfo.version` itself keeps the `v`.
+ */
+export function stripLeadingV(version: string): string {
+  return version.replace(/^v/, '')
 }
 
 /**

@@ -30823,7 +30823,7 @@ function calculateVersion(options) {
       return {
         version: "",
         tag: "",
-        previousVersion: previousTag ? stripPrefix(previousTag, prefix) : null,
+        previousVersion: previousTag ? stripLeadingV(stripPrefix(previousTag, prefix)) : null,
         previousTag,
         bump: "none",
         isInitial: false
@@ -30890,7 +30890,7 @@ function calculateVersion(options) {
   return {
     version: nextVersion,
     tag: `${prefix}${nextVersion}`,
-    previousVersion,
+    previousVersion: stripLeadingV(previousVersion),
     previousTag,
     bump: effectiveBump,
     isInitial: false
@@ -30913,6 +30913,9 @@ function stripPrefix(tag, prefix) {
     return tag.slice(prefix.length);
   }
   return tag;
+}
+function stripLeadingV(version) {
+  return version.replace(/^v/, "");
 }
 function sanitizeIdentifier(input) {
   const sanitized = input.replace(/[^a-zA-Z0-9-]/g, "-").replace(/-+/g, "-").replace(/^-+|-+$/g, "");
@@ -31028,7 +31031,7 @@ async function run() {
   if (existingTag) {
     info(`\u{1F4CC} Commit ${commitRef} is already released as ${existingTag.name}.`);
     setOutput("existing-tag", existingTag.name);
-    setOutput("existing-version", existingTag.version);
+    setOutput("existing-version", stripLeadingV(existingTag.version));
   }
   info("\u{1F4DD} Analyzing commits...");
   const allCommits = await getCommitsBetween(latestTag?.sha ?? null, commitRef);
@@ -31040,7 +31043,7 @@ async function run() {
     setOutput("released", "false");
     setOutput("bump", "none");
     setOutput("previous-tag", latestTag.name);
-    setOutput("previous-version", latestTag.version);
+    setOutput("previous-version", stripLeadingV(latestTag.version));
     if (rolling) {
       await refreshDraftWithoutNewTag(tags, config);
     } else if (config.createRelease && !config.dryRun) {
@@ -31196,7 +31199,7 @@ async function createMissingRelease(latestTag, tags, config, releaseFiles, commi
   const release = await createRelease({
     token: config.token,
     tag: latestTag.name,
-    title: formatReleaseTitle(config.releaseTitle, { version: latestTag.version, tag: latestTag.name }),
+    title: formatReleaseTitle(config.releaseTitle, { version: stripLeadingV(latestTag.version), tag: latestTag.name }),
     body: changelog,
     draft: config.releaseDraft || files.length > 0,
     prerelease: semver4.prerelease(latestTag.version) !== null
