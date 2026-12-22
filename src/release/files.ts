@@ -2,7 +2,10 @@
  * Release asset selection.
  */
 
+import { stat } from 'node:fs/promises'
 import * as path from 'node:path'
+import * as core from '@actions/core'
+import * as glob from '@actions/glob'
 
 /**
  * Split the release-files input into include and exclude (`!`) glob patterns.
@@ -46,4 +49,22 @@ export function selectReleaseFiles(matches: { pattern: string; files: string[] }
   }
 
   return [...byName.values()]
+}
+
+/**
+ * Resolve the release-files patterns to the files to upload. Each include pattern is
+ * globbed on its own (with every exclude pattern) so a pattern that matches nothing fails.
+ */
+export async function resolveReleaseFiles(patterns: { include: string[]; exclude: string[] }): Promise<string[]> {
+  const matches: { pattern: string; files: string[] }[] = []
+  for (const pattern of patterns.include) {
+    const globber = await glob.create([pattern, ...patterns.exclude].join('\n'), { matchDirectories: false })
+    matches.push({ pattern, files: await globber.glob() })
+  }
+
+  const files = selectReleaseFiles(matches)
+  for (const file of files) {
+    core.info(`📎 Release file: ${file} (${(await stat(file)).size} bytes)`)
+  }
+  return files
 }
