@@ -30368,8 +30368,9 @@ function listNonConventionalCommits(commits) {
 
 // src/release/dependencies.ts
 var TOKEN = "[^\\s<>`]+";
-var UPDATES_LINE_REGEX = new RegExp(`^Updates \`(${TOKEN})\` from (${TOKEN}) to (${TOKEN})$`);
-var SUBJECT_REGEX = new RegExp(`^bump (${TOKEN}) from (${TOKEN}) to (${TOKEN})(?: in (?:/\\S*|the \\S+ directory))?$`, "i");
+var VERSION7 = `\`${TOKEN}\`|${TOKEN}`;
+var UPDATES_LINE_REGEX = new RegExp(`^Updates \`(${TOKEN})\` from (${VERSION7}) to (${VERSION7})$`);
+var SUBJECT_REGEX = new RegExp(`^bump (${TOKEN}) from (${VERSION7}) to (${VERSION7})(?: in (?:/\\S*|the \\S+ directory))?$`, "i");
 function groupDependencyUpdates(commits) {
   const byName = /* @__PURE__ */ new Map();
   const grouped = [];
@@ -30405,9 +30406,12 @@ function packageChanges(message) {
   const matches = lines.size > 0 ? [...lines].map((line) => line.match(UPDATES_LINE_REGEX)) : [commit.description.match(SUBJECT_REGEX)];
   const changes = matches.flatMap((match3) => {
     const [, name, from, to] = match3 ?? [];
-    return name && from && to ? [{ name, from, to }] : [];
+    return name && from && to ? [{ name, from: stripBackticks(from), to: stripBackticks(to) }] : [];
   });
   return changes.length === matches.length ? changes : [];
+}
+function stripBackticks(version) {
+  return version.replaceAll("`", "");
 }
 
 // src/release/changelog.ts

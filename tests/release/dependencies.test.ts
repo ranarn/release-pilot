@@ -57,6 +57,34 @@ describe('groupDependencyUpdates', () => {
     expect(groupDependencyUpdates(commits)).toEqual({ updates: [], grouped: [], remaining: commits })
   })
 
+  it('should read backticked versions in a subject without the backticks', () => {
+    const { updates } = groupDependencyUpdates([commit('Bump submodules/dpp from `e3a5c4d` to `e6383e3`')])
+
+    expect(updates).toEqual([{ name: 'submodules/dpp', from: 'e3a5c4d', to: 'e6383e3', count: 1 }])
+  })
+
+  it('should read backticked versions in Updates lines, next to plain ones', () => {
+    const alone = 'build(deps): bump the submodules group with 1 update\n\nUpdates `a` from `e3a5c4d` to `e6383e3`'
+    const mixed = `${alone}\nUpdates \`b\` from 1 to 2`
+
+    expect(groupDependencyUpdates([commit(alone)]).updates).toEqual([{ name: 'a', from: 'e3a5c4d', to: 'e6383e3', count: 1 }])
+    expect(groupDependencyUpdates([commit(mixed)]).updates).toEqual([
+      { name: 'a', from: 'e3a5c4d', to: 'e6383e3', count: 1 },
+      { name: 'b', from: '1', to: '2', count: 1 },
+    ])
+  })
+
+  it.each(['`1', '1`', '``1``', '`1``', '1`2', '`1`2', '1`2`', '``'])('should not read %s as a version', version => {
+    const commits = [
+      commit(`bump a from ${version} to 2`),
+      commit(`bump a from 1 to ${version}`),
+      commit(`build(deps): bump the npm group with 1 update\n\nUpdates \`a\` from ${version} to 2`),
+      commit(`build(deps): bump the npm group with 1 update\n\nUpdates \`a\` from 1 to ${version}`),
+    ]
+
+    expect(groupDependencyUpdates(commits)).toEqual({ updates: [], grouped: [], remaining: commits })
+  })
+
   it('should count identical Updates lines within one commit once', () => {
     const squashed = `${history['#73'].message}\n\n${history['#73'].message}`
 

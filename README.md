@@ -340,7 +340,7 @@ With `group-dependency-updates: true`, dependency update commits leave their own
 
 Each line runs from the old version in the oldest commit to the new version in the newest commit (versions are not compared), and the totals count package updates, not commits.
 
-A commit is grouped when its subject starts with `bump`, with no Conventional Commits prefix, the type `build`, `chore` or `deps`, or the scope `deps` or `deps-dev`. Its packages are read from the `Updates `<package>` from <old> to <new>` lines in the body, or without those from a `bump <package> from <old> to <new>` subject. This matches Dependabot; other tools' formats are not recognized. Breaking changes, commits that name no package this way and commits with an `Updates` line that cannot be read stay where they are, and bump detection is unaffected.
+A commit is grouped when its subject starts with `bump`, with no Conventional Commits prefix, the type `build`, `chore` or `deps`, or the scope `deps` or `deps-dev`. Its packages are read from the `Updates `<package>` from <old> to <new>` lines in the body, or without those from a `bump <package> from <old> to <new>` subject. A version may be wrapped in backticks, as Dependabot writes commit SHAs; they are not shown in the list. This matches Dependabot; other tools' formats are not recognized. Breaking changes, commits that name no package this way and commits with an `Updates` line that cannot be read stay where they are, and bump detection is unaffected.
 
 ### Breaking Changes → `major`
 
