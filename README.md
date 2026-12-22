@@ -135,6 +135,8 @@ Versions, tags and the `changelog` output work as without it. After tagging, and
 2. Starts the changelog at the highest stable tag with a published, non-prerelease release, or at the first commit when there is none. When that tag is the one the draft would point at, drafts are left alone.
 3. Updates the draft that carries the `<!-- release-pilot:rolling-draft -->` comment and a tag of the same prefix, or creates one.
 
+The draft is read again right before the update. If it was published or deleted during the run, it is left alone and steps 2 and 3 run once more. If the draft found then is also published or deleted, the run logs a warning, writes no release and leaves `release-changelog` empty; the next run refreshes the draft. A publish between that read and the update can still be overwritten.
+
 > **Manual edits are overwritten:** each run rewrites the draft's tag name, title and body. Edit the notes after publishing, or right before publishing while no run is in progress. Drafts without the comment and published releases are not selected.
 
 The draft always lists [commits outside the sections](#commits-outside-the-sections), under `📝 Other Changes` unless `changelog-other-section` is set, and [groups dependency updates](#grouped-dependency-updates) unless `group-dependency-updates` is `false`. The `changelog` output ignores both inputs; read `release-changelog` for the draft's changelog. A body over 125,000 characters is shortened: dependency lines go first, then the oldest entries, and a line says how many were left out.
@@ -271,7 +273,7 @@ just like `actions/checkout@v7` does:
 | `bump` | Bump type applied | Always | `minor` |
 | `changelog` | Generated changelog (markdown), ending with a **Full Changelog** compare link when a previous tag exists | A version was calculated (also in dry run) | See below |
 | `release-url` | URL to GitHub Release | A GitHub Release was created, or a rolling draft updated | `https://...` |
-| `release-changelog` | Changelog of the rolling draft | `rolling-draft` with something to draft (also in dry run) | See below |
+| `release-changelog` | Changelog of the rolling draft | `rolling-draft` with something to draft (also in dry run), unless the draft was published or deleted on both attempts | See below |
 | `release-baseline-tag` | Published tag the rolling draft starts from | `rolling-draft` with a published release | `v1.0.0` |
 | `release-assets` | JSON array of download URLs of the uploaded `release-files` | Always after input validation; `[]` when nothing was uploaded | `["https://.../app.zip"]` |
 | `released` | Whether a new version tag was created. `true` regardless of whether a GitHub Release was made — check `release-url` for that. | Always | `true` |

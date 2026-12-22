@@ -60,6 +60,22 @@ export async function listReleases(options: { token: string }): Promise<ReleaseS
 }
 
 /**
+ * Read a release again: true while it exists and is still a draft.
+ */
+export async function isDraftRelease(options: { token: string; id: number }): Promise<boolean> {
+  const octokit = github.getOctokit(options.token)
+  const { owner, repo } = github.context.repo
+
+  try {
+    const response = await octokit.rest.repos.getRelease({ owner, repo, release_id: options.id })
+    return response.data.draft
+  } catch (error) {
+    if ((error as { status?: number }).status === 404) return false
+    throw error
+  }
+}
+
+/**
  * Update the tag name, title and body of a release. `draft` is never sent, so a release
  * published in the meantime stays published. Returns the URL of the release.
  */

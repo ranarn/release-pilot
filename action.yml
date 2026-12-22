@@ -155,7 +155,7 @@ outputs:
   release-url:
     description: 'URL to the GitHub Release (if created or, with rolling-draft, updated).'
   release-changelog:
-    description: 'The changelog of the rolling draft release, covering every change since release-baseline-tag. Also set in a dry run. Empty without rolling-draft, or when there is nothing to draft.'
+    description: 'The changelog of the rolling draft release, covering every change since release-baseline-tag. Also set in a dry run. Empty without rolling-draft, when there is nothing to draft, or when the draft was published or deleted on both attempts.'
   release-baseline-tag:
     description: 'The tag of the published release the rolling draft starts from. Empty without rolling-draft, or when nothing is published yet.'
   release-assets:

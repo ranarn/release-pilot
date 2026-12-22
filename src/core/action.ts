@@ -14,7 +14,7 @@ import * as glob from '@actions/glob'
 import * as semver from 'semver'
 
 import { createAnnotatedTag, createLightweightTag, forceUpdateTag, getBranchFromRef, getCommitsBetween, isPullRequest, isShallowClone, listTags, setupGit } from '../git/git.js'
-import { createRelease, findRelease, listReleases, publishRelease, updateRelease, uploadReleaseAssets } from '../git/github.js'
+import { createRelease, findRelease, isDraftRelease, listReleases, publishRelease, updateRelease, uploadReleaseAssets } from '../git/github.js'
 import { generateChangelog } from '../release/changelog.js'
 import { isSkipCi, listNonConventionalCommits, parseCommits } from '../release/commits.js'
 import { buildDraftBody, findBaselineTag, findRollingDrafts, findStableTag } from '../release/draft.js'
@@ -407,9 +407,10 @@ async function refreshDraftWithoutNewTag(tags: TagInfo[], config: ActionConfig):
 
 /**
  * Create or update the one draft release covering every change from the last published release
- * up to the target tag. A dry run only reads. Returns null when there is nothing to draft.
+ * up to the target tag. A dry run only reads. A draft published or deleted since it was listed
+ * is left alone and the refresh is redone once. Returns null when no draft was written or previewed.
  */
-async function refreshRollingDraft(target: TagInfo | null, tags: TagInfo[], config: ActionConfig): Promise<DraftRefresh | null> {
+async function refreshRollingDraft(target: TagInfo | null, tags: TagInfo[], config: ActionConfig, isRetry = false): Promise<DraftRefresh | null> {
   if (!target) {
     core.info('No stable tag to draft a release for.')
     return null
@@ -434,10 +435,9 @@ async function refreshRollingDraft(target: TagInfo | null, tags: TagInfo[], conf
     otherSectionTitle: config.changelogOtherSection || '📝 Other Changes',
     groupDependencies: config.groupDependencyUpdates !== false,
   })
-  core.setOutput('release-changelog', changelog)
-
   const draft = { tag: target.name, baselineTag: baseline?.name ?? null, changelog }
   if (config.dryRun) {
+    core.setOutput('release-changelog', changelog)
     core.info(`🏜️ The draft release would point at ${target.name} and cover the changes since ${baseline?.name ?? 'the first commit'}:`)
     core.info(withCommandsStopped(changelog))
     return { ...draft, releaseUrl: null }
@@ -450,6 +450,17 @@ async function refreshRollingDraft(target: TagInfo | null, tags: TagInfo[], conf
 
   const title = formatReleaseTitle(config.releaseTitle, { version: target.version, tag: target.name })
   const existing = drafts[0]
+  // Read again right before writing: someone may have published it since it was listed
+  if (existing && !(await isDraftRelease({ token: config.token, id: existing.id }))) {
+    if (isRetry) {
+      core.warning(`The draft release for ${existing.tag} was also published or deleted during this run — leaving releases untouched; the next run refreshes the draft.`)
+      return null
+    }
+    core.info(`The draft release for ${existing.tag} was published or deleted during this run — listing releases again.`)
+    return refreshRollingDraft(target, tags, config, true)
+  }
+
+  core.setOutput('release-changelog', changelog)
   const releaseUrl = existing
     ? await updateRelease({ token: config.token, id: existing.id, tag: target.name, title, body })
     : (await createRelease({ token: config.token, tag: target.name, title, body, draft: true, prerelease: false })).htmlUrl
