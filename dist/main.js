@@ -30539,18 +30539,21 @@ var semver2 = __toESM(require_semver2(), 1);
 
 // src/release/tags.ts
 var semver = __toESM(require_semver2(), 1);
-function findLatestTag(tags) {
+function versionTags(tags) {
   const valid5 = tags.filter((t) => semver.valid(t.version));
-  if (valid5.length === 0) return null;
-  valid5.sort((a, b) => semver.rcompare(a.version, b.version));
-  return valid5[0] ?? null;
+  const unprefixed = valid5.filter((t) => t.version === t.name && /^\d/.test(t.name));
+  return unprefixed.length > 0 ? unprefixed : valid5;
+}
+function findLatestTag(tags) {
+  const sorted = versionTags(tags).sort((a, b) => semver.rcompare(a.version, b.version));
+  return sorted[0] ?? null;
 }
 function findPreviousTag(tags, current) {
   return findLatestTag(tags.filter((t) => semver.valid(t.version) && semver.lt(t.version, current.version)));
 }
 function findTagOnCommit(tags, sha) {
   const commit = sha.toLowerCase();
-  return findLatestTag(tags.filter((t) => t.sha.toLowerCase() === commit));
+  return findLatestTag(versionTags(tags).filter((t) => t.sha.toLowerCase() === commit));
 }
 
 // src/release/draft.ts
