@@ -54,7 +54,7 @@ inputs:
 
   rolling-draft:
     description: |
-      Keep one draft release covering every change since the last published release, instead of one release per tag. Requires create-release: true and cannot be combined with release-files. Ignored for prereleases, and release-draft has no effect with it.
+      Keep one draft release covering every change since the last published release, instead of one release per tag. Requires create-release: true and a workflow concurrency group with cancel-in-progress: false, and cannot be combined with release-files. Ignored for prereleases, and release-draft has no effect with it.
       Each run rewrites the tag name, title and body of the draft, so manual edits to them are overwritten.
       The draft always lists the other section ("📝 Other Changes" unless changelog-other-section is set) and groups dependency updates unless group-dependency-updates is false; the changelog output ignores both inputs.
     required: false
@@ -68,6 +68,7 @@ inputs:
   release-files:
     description: |
       Files to upload as assets of the GitHub Release: newline-separated glob patterns (@actions/glob syntax; "!" excludes, "#" starts a comment). Requires create-release: true.
+      A matched directory includes all files below it, at any depth.
       Every pattern must match at least one file and asset names (basenames) must be unique; otherwise the step fails before anything is tagged.
       The release is created as a draft, the files are uploaded, then it is published unless release-draft is true, so this works with immutable releases.
       On a re-run that finds the tag on the commit with a draft release, the files replace same-name assets on that draft; a published release is never changed and fails the step.

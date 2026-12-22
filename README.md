@@ -141,7 +141,9 @@ The draft is read again right before the update. If it was published or deleted 
 
 The draft always lists [commits outside the sections](#commits-outside-the-sections), under `📝 Other Changes` unless `changelog-other-section` is set, and [groups dependency updates](#grouped-dependency-updates) unless `group-dependency-updates` is `false`. The `changelog` output ignores both inputs; read `release-changelog` for the draft's changelog. A body over 125,000 characters is shortened: dependency lines go first, then the oldest entries, and a line says how many were left out.
 
-`rolling-draft` requires `create-release: true`, cannot be combined with `release-files`, and is ignored for prereleases. `release-draft` has no effect with it: the rolling release is always created as a draft.
+`rolling-draft` requires `create-release: true` and a `concurrency` group with `cancel-in-progress: false`, cannot be combined with `release-files`, and is ignored for prereleases. `release-draft` has no effect with it: the rolling release is always created as a draft.
+
+Without the group, overlapping runs can each create a draft, leaving duplicates, or a draft can list already released changes until the next run.
 
 ### Release with Build Artifacts
 
@@ -160,6 +162,8 @@ Upload files built earlier in the job as release assets:
 ```
 
 > The release is created as a draft, every file is uploaded, and only then is it published (unless `release-draft: true`). That order is what [immutable releases](https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/immutable-releases) require, since a published immutable release accepts no asset changes. A pattern that matches nothing fails the step before anything is tagged.
+
+A pattern that matches a directory includes all files below it, at any depth, so `dist/*` also uploads files in subdirectories. Excluding a directory (`!dist/sub`) excludes everything below it. Use a pattern such as `dist/*.zip` to upload only files of one type directly in `dist/`.
 
 ### Tag + Use Version Downstream
 
