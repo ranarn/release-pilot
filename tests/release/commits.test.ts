@@ -147,6 +147,9 @@ describe('listNonConventionalCommits', () => {
       "Merge remote-tracking branch 'origin/main'",
       "Merge tag 'v1.0.0'",
       "Merge commit 'abc1234'",
+      "Merge commit 'abc1234'; commit 'def5678'",
+      'Merge https://github.com/o/r into topic',
+      'Merge git@github.com:o/r into topic',
     ]
     expect(listNonConventionalCommits(messages.map(message => ({ message, hash: 'aaa' })))).toEqual([])
   })
