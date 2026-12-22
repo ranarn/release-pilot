@@ -25,6 +25,12 @@ export interface ConventionalCommit {
   hash: string
 }
 
+/** A commit as read from git. */
+export interface CommitMessage {
+  message: string
+  hash: string
+}
+
 /** A commit that does not follow Conventional Commits, as listed in a changelog. */
 export interface NonConventionalCommit {
   /** The subject line, without a trailing squash PR number. */
@@ -88,6 +94,8 @@ export interface ActionConfig {
   includeBodyInChangelog: boolean
   /** Title of the changelog section for commits no other section covers; empty disables it. */
   changelogOtherSection: string
+  /** Collapse dependency updates into one changelog line per package. */
+  groupDependencyUpdates: boolean
   /** Below 1.0.0, turn major bumps (e.g. breaking changes) into minor bumps. */
   bumpMinorPreMajor: boolean
   /** Create/update a floating major version tag (e.g., v2 → latest v2.x.x). */

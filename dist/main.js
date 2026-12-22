@@ -3673,8 +3673,8 @@ var require_webidl = __commonJS({
       return new TypeError(`${message.header}: ${message.message}`);
     };
     webidl.errors.conversionFailed = function(context3) {
-      const plural = context3.types.length === 1 ? "" : " one of";
-      const message = `${context3.argument} could not be converted to${plural}: ${context3.types.join(", ")}.`;
+      const plural2 = context3.types.length === 1 ? "" : " one of";
+      const message = `${context3.argument} could not be converted to${plural2}: ${context3.types.join(", ")}.`;
       return webidl.errors.exception({
         header: context3.prefix,
         message
@@ -11237,9 +11237,9 @@ var require_pluralizer = __commonJS({
       this: "these"
     };
     module.exports = class Pluralizer {
-      constructor(singular, plural) {
+      constructor(singular, plural2) {
         this.singular = singular;
-        this.plural = plural;
+        this.plural = plural2;
       }
       pluralize(count) {
         const one = count === 1;
@@ -30242,105 +30242,6 @@ async function publishRelease(options) {
   return response.data.html_url;
 }
 
-// src/release/changelog.ts
-function generateChangelog(commits, rules, options = {}) {
-  const { repositoryUrl, includeBody = false, compareUrl, otherSectionTitle, nonConventionalCommits = [] } = options;
-  const otherNonConventional = otherSectionTitle ? nonConventionalCommits : [];
-  if (commits.length === 0 && otherNonConventional.length === 0 && !compareUrl) {
-    return "";
-  }
-  const sectionMap = /* @__PURE__ */ new Map();
-  for (const rule of rules) {
-    if (rule.section) {
-      sectionMap.set(rule.type, rule.section);
-    }
-  }
-  const sections = groupCommits(commits, sectionMap);
-  const breakingChanges = commits.filter((c) => c.breaking);
-  const parts = [];
-  const pushCommit = (commit) => {
-    parts.push(formatCommitLine(commit, repositoryUrl));
-    if (includeBody && commit.body) {
-      parts.push(formatBody(commit.body));
-    }
-  };
-  if (breakingChanges.length > 0) {
-    parts.push("### \u{1F4A5} Breaking Changes\n");
-    for (const commit of breakingChanges) {
-      pushCommit(commit);
-      const breakingFooter = commit.footers.find((f) => f.key === "BREAKING CHANGE" || f.key === "BREAKING-CHANGE");
-      if (breakingFooter) {
-        parts.push(`  > ${breakingFooter.value}
-`);
-      }
-    }
-    parts.push("");
-  }
-  for (const section of sections) {
-    const nonBreaking = section.commits.filter((c) => !c.breaking);
-    if (nonBreaking.length === 0) continue;
-    parts.push(`### ${section.title}
-`);
-    for (const commit of nonBreaking) {
-      pushCommit(commit);
-    }
-    parts.push("");
-  }
-  if (otherSectionTitle) {
-    const unmapped = commits.filter((c) => !c.breaking && !sectionMap.has(c.type));
-    if (unmapped.length > 0 || otherNonConventional.length > 0) {
-      parts.push(`### ${otherSectionTitle}
-`);
-      for (const commit of unmapped) {
-        pushCommit(commit);
-      }
-      for (const commit of otherNonConventional) {
-        parts.push(`- ${commit.subject}${formatHash(commit.hash, repositoryUrl)}`);
-      }
-      parts.push("");
-    }
-  }
-  if (compareUrl) {
-    parts.push(`**Full Changelog**: ${compareUrl}`);
-  }
-  return parts.join("\n").trim();
-}
-function formatCommitLine(commit, repositoryUrl) {
-  const scope = commit.scope ? `**${commit.scope}:** ` : "";
-  return `- ${scope}${commit.description}${formatHash(commit.hash, repositoryUrl)}`;
-}
-function formatHash(hash, repositoryUrl) {
-  if (!hash) return "";
-  const short = hash.slice(0, 7);
-  return repositoryUrl ? ` ([${short}](${repositoryUrl}/commit/${hash}))` : ` (${short})`;
-}
-function formatBody(body) {
-  const bodyLines = body.split("\n").map((line) => `  ${line}`).join("\n");
-  return `${bodyLines}
-`;
-}
-function groupCommits(commits, sectionMap) {
-  const groups = /* @__PURE__ */ new Map();
-  for (const commit of commits) {
-    const sectionTitle = sectionMap.get(commit.type);
-    if (!sectionTitle) continue;
-    const existing = groups.get(sectionTitle) || [];
-    existing.push(commit);
-    groups.set(sectionTitle, existing);
-  }
-  const orderedSections = [];
-  const seenTitles = /* @__PURE__ */ new Set();
-  for (const [, title] of sectionMap) {
-    if (seenTitles.has(title)) continue;
-    seenTitles.add(title);
-    const sectionCommits = groups.get(title);
-    if (sectionCommits && sectionCommits.length > 0) {
-      orderedSections.push({ title, commits: sectionCommits });
-    }
-  }
-  return orderedSections;
-}
-
 // src/release/commits.ts
 var HEADER_REGEX = /^(\w+)(?:\(([^)]*)\))?(!)?\s*:\s*(.+)$/;
 var FOOTER_REGEX = /^(BREAKING[ -]CHANGE|[\w-]+)\s*:\s*(.*)$/;
@@ -30444,6 +30345,166 @@ function listNonConventionalCommits(commits) {
     }
   }
   return listed;
+}
+
+// src/release/dependencies.ts
+var TOKEN = "[^\\s<>`]+";
+var UPDATES_LINE_REGEX = new RegExp(`^Updates \`(${TOKEN})\` from (${TOKEN}) to (${TOKEN})$`);
+var SUBJECT_REGEX = new RegExp(`^bump (${TOKEN}) from (${TOKEN}) to (${TOKEN})(?: in (?:/\\S*|the \\S+ directory))?$`, "i");
+function groupDependencyUpdates(commits) {
+  const byName = /* @__PURE__ */ new Map();
+  const grouped = [];
+  const remaining = [];
+  for (const commit of [...commits].reverse()) {
+    const changes = packageChanges(commit.message);
+    if (changes.length === 0) {
+      remaining.unshift(commit);
+      continue;
+    }
+    grouped.unshift(commit);
+    for (const { name, from, to } of changes) {
+      const update = byName.get(name);
+      if (update) {
+        update.to = to;
+        update.count++;
+      } else {
+        byName.set(name, { name, from, to, count: 1 });
+      }
+    }
+  }
+  const updates = [...byName.values()].sort((a, b) => a.name.localeCompare(b.name, "en"));
+  return { updates, grouped, remaining };
+}
+function packageChanges(message) {
+  const commit = parseCommit(message) ?? parseCommit(`chore: ${message.trim()}`);
+  if (!commit || commit.breaking) return [];
+  const isDependencyCommit = ["build", "chore", "deps"].includes(commit.type) || commit.scope === "deps" || commit.scope === "deps-dev";
+  if (!isDependencyCommit || !/^bump\b/i.test(commit.description)) return [];
+  const lines = new Set(
+    message.split("\n").map((line) => line.trim()).filter((line) => line.startsWith("Updates `"))
+  );
+  const matches = lines.size > 0 ? [...lines].map((line) => line.match(UPDATES_LINE_REGEX)) : [commit.description.match(SUBJECT_REGEX)];
+  const changes = matches.flatMap((match3) => {
+    const [, name, from, to] = match3 ?? [];
+    return name && from && to ? [{ name, from, to }] : [];
+  });
+  return changes.length === matches.length ? changes : [];
+}
+
+// src/release/changelog.ts
+function generateChangelog(commits, rules, options = {}) {
+  const { repositoryUrl, includeBody = false, compareUrl, otherSectionTitle, nonConventionalCommits = [] } = options;
+  const { dependencyCommits = [] } = options;
+  const { updates, grouped } = groupDependencyUpdates(dependencyCommits);
+  const groupedHashes = new Set(grouped.map((c) => c.hash));
+  const listed = commits.filter((c) => !groupedHashes.has(c.hash));
+  const otherNonConventional = otherSectionTitle ? nonConventionalCommits.filter((c) => !groupedHashes.has(c.hash)) : [];
+  if (listed.length === 0 && updates.length === 0 && otherNonConventional.length === 0 && !compareUrl) {
+    return "";
+  }
+  const sectionMap = /* @__PURE__ */ new Map();
+  for (const rule of rules) {
+    if (rule.section) {
+      sectionMap.set(rule.type, rule.section);
+    }
+  }
+  const sections = groupCommits(listed, sectionMap);
+  const breakingChanges = listed.filter((c) => c.breaking);
+  const parts = [];
+  const pushCommit = (commit) => {
+    parts.push(formatCommitLine(commit, repositoryUrl));
+    if (includeBody && commit.body) {
+      parts.push(formatBody(commit.body));
+    }
+  };
+  if (breakingChanges.length > 0) {
+    parts.push("### \u{1F4A5} Breaking Changes\n");
+    for (const commit of breakingChanges) {
+      pushCommit(commit);
+      const breakingFooter = commit.footers.find((f) => f.key === "BREAKING CHANGE" || f.key === "BREAKING-CHANGE");
+      if (breakingFooter) {
+        parts.push(`  > ${breakingFooter.value}
+`);
+      }
+    }
+    parts.push("");
+  }
+  for (const section of sections) {
+    const nonBreaking = section.commits.filter((c) => !c.breaking);
+    if (nonBreaking.length === 0) continue;
+    parts.push(`### ${section.title}
+`);
+    for (const commit of nonBreaking) {
+      pushCommit(commit);
+    }
+    parts.push("");
+  }
+  if (updates.length > 0) {
+    parts.push(formatDependencySection(updates));
+  }
+  if (otherSectionTitle) {
+    const unmapped = listed.filter((c) => !c.breaking && !sectionMap.has(c.type));
+    if (unmapped.length > 0 || otherNonConventional.length > 0) {
+      parts.push(`### ${otherSectionTitle}
+`);
+      for (const commit of unmapped) {
+        pushCommit(commit);
+      }
+      for (const commit of otherNonConventional) {
+        parts.push(`- ${commit.subject}${formatHash(commit.hash, repositoryUrl)}`);
+      }
+      parts.push("");
+    }
+  }
+  if (compareUrl) {
+    parts.push(`**Full Changelog**: ${compareUrl}`);
+  }
+  return parts.join("\n").trim();
+}
+function formatDependencySection(updates) {
+  const total = updates.reduce((sum, update) => sum + update.count, 0);
+  const summary2 = `${plural(total, "update")} across ${plural(updates.length, "package")}`;
+  const lines = updates.map(({ name, from, to, count }) => `- ${name} ${from} \u2192 ${to}${count > 1 ? ` (${count} updates)` : ""}`);
+  return ["### \u{1F4E6} Dependencies\n", "<details>", `<summary>${summary2}</summary>
+`, ...lines, "\n</details>\n"].join("\n");
+}
+function plural(count, noun) {
+  return `${count} ${noun}${count === 1 ? "" : "s"}`;
+}
+function formatCommitLine(commit, repositoryUrl) {
+  const scope = commit.scope ? `**${commit.scope}:** ` : "";
+  return `- ${scope}${commit.description}${formatHash(commit.hash, repositoryUrl)}`;
+}
+function formatHash(hash, repositoryUrl) {
+  if (!hash) return "";
+  const short = hash.slice(0, 7);
+  return repositoryUrl ? ` ([${short}](${repositoryUrl}/commit/${hash}))` : ` (${short})`;
+}
+function formatBody(body) {
+  const bodyLines = body.split("\n").map((line) => `  ${line}`).join("\n");
+  return `${bodyLines}
+`;
+}
+function groupCommits(commits, sectionMap) {
+  const groups = /* @__PURE__ */ new Map();
+  for (const commit of commits) {
+    const sectionTitle = sectionMap.get(commit.type);
+    if (!sectionTitle) continue;
+    const existing = groups.get(sectionTitle) || [];
+    existing.push(commit);
+    groups.set(sectionTitle, existing);
+  }
+  const orderedSections = [];
+  const seenTitles = /* @__PURE__ */ new Set();
+  for (const [, title] of sectionMap) {
+    if (seenTitles.has(title)) continue;
+    seenTitles.add(title);
+    const sectionCommits = groups.get(title);
+    if (sectionCommits && sectionCommits.length > 0) {
+      orderedSections.push({ title, commits: sectionCommits });
+    }
+  }
+  return orderedSections;
 }
 
 // src/release/files.ts
@@ -30755,6 +30816,7 @@ function getConfig() {
     customRules: parseCustomRules(customRulesInput),
     includeBodyInChangelog: getBooleanInput("include-body-in-changelog"),
     changelogOtherSection: getInput("changelog-other-section"),
+    groupDependencyUpdates: getBooleanInput("group-dependency-updates"),
     bumpMinorPreMajor: getBooleanInput("bump-minor-pre-major"),
     majorTag: getBooleanInput("major-tag"),
     minorTag: getBooleanInput("minor-tag"),
@@ -30901,7 +30963,8 @@ async function run() {
     includeBody: config.includeBodyInChangelog,
     compareUrl: result.previousTag ? `${repositoryUrl}/compare/${result.previousTag}...${result.tag}` : void 0,
     otherSectionTitle: config.changelogOtherSection,
-    nonConventionalCommits: listNonConventionalCommits(rawCommits)
+    nonConventionalCommits: listNonConventionalCommits(rawCommits),
+    dependencyCommits: config.groupDependencyUpdates ? rawCommits : void 0
   });
   setOutput("changelog", changelog);
   if (changelog) {
@@ -30981,7 +31044,8 @@ async function createMissingRelease(latestTag, tags, config, releaseFiles, commi
     includeBody: config.includeBodyInChangelog,
     compareUrl: previousTag ? `${repositoryUrl}/compare/${previousTag.name}...${latestTag.name}` : void 0,
     otherSectionTitle: config.changelogOtherSection,
-    nonConventionalCommits: listNonConventionalCommits(rawCommits)
+    nonConventionalCommits: listNonConventionalCommits(rawCommits),
+    dependencyCommits: config.groupDependencyUpdates ? rawCommits : void 0
   });
   const release = await createRelease({
     token: config.token,

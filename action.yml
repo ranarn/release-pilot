@@ -99,6 +99,11 @@ inputs:
     required: false
     default: ''
 
+  group-dependency-updates:
+    description: 'Collapse dependency update commits, such as Dependabot''s, into one changelog line per package in a collapsed "Dependencies" section. Breaking changes and updates that cannot be parsed stay where they are.'
+    required: false
+    default: 'false'
+
   bump-minor-pre-major:
     description: 'Below 1.0.0, turn major bumps (e.g. breaking changes) into minor bumps, so 0.3.0 + a breaking change releases 0.4.0 instead of 1.0.0. Does not affect the initial release or versions at or above 1.0.0.'
     required: false

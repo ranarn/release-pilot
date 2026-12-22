@@ -4,7 +4,10 @@
  * Generates beautiful, categorized markdown changelogs from conventional commits.
  */
 
-import type { ConventionalCommit, NonConventionalCommit, ReleaseRule } from '../core/types.js'
+import type { CommitMessage, ConventionalCommit, NonConventionalCommit, ReleaseRule } from '../core/types.js'
+import type { DependencyUpdate } from './dependencies.js'
+
+import { groupDependencyUpdates } from './dependencies.js'
 
 interface ChangelogSection {
   title: string
@@ -25,12 +28,21 @@ export function generateChangelog(
     /** When set, a last section of this title lists commits with an unmapped type and nonConventionalCommits. */
     otherSectionTitle?: string
     nonConventionalCommits?: NonConventionalCommit[]
+    /**
+     * When set, the dependency updates among these commits, newest first, are collapsed into a Dependencies
+     * section, and the commits they came from are left out of every other section.
+     */
+    dependencyCommits?: CommitMessage[]
   } = {}
 ): string {
   const { repositoryUrl, includeBody = false, compareUrl, otherSectionTitle, nonConventionalCommits = [] } = options
-  const otherNonConventional = otherSectionTitle ? nonConventionalCommits : []
+  const { dependencyCommits = [] } = options
+  const { updates, grouped } = groupDependencyUpdates(dependencyCommits)
+  const groupedHashes = new Set(grouped.map(c => c.hash))
+  const listed = commits.filter(c => !groupedHashes.has(c.hash))
+  const otherNonConventional = otherSectionTitle ? nonConventionalCommits.filter(c => !groupedHashes.has(c.hash)) : []
 
-  if (commits.length === 0 && otherNonConventional.length === 0 && !compareUrl) {
+  if (listed.length === 0 && updates.length === 0 && otherNonConventional.length === 0 && !compareUrl) {
     return ''
   }
 
@@ -43,10 +55,10 @@ export function generateChangelog(
   }
 
   // Group commits into sections
-  const sections = groupCommits(commits, sectionMap)
+  const sections = groupCommits(listed, sectionMap)
 
   // Collect breaking changes
-  const breakingChanges = commits.filter(c => c.breaking)
+  const breakingChanges = listed.filter(c => c.breaking)
 
   // Build the markdown
   const parts: string[] = []
@@ -87,8 +99,12 @@ export function generateChangelog(
     parts.push('')
   }
 
+  if (updates.length > 0) {
+    parts.push(formatDependencySection(updates))
+  }
+
   if (otherSectionTitle) {
-    const unmapped = commits.filter(c => !c.breaking && !sectionMap.has(c.type))
+    const unmapped = listed.filter(c => !c.breaking && !sectionMap.has(c.type))
     if (unmapped.length > 0 || otherNonConventional.length > 0) {
       parts.push(`### ${otherSectionTitle}\n`)
       for (const commit of unmapped) {
@@ -106,6 +122,21 @@ export function generateChangelog(
   }
 
   return parts.join('\n').trim()
+}
+
+/**
+ * The collapsed Dependencies section: one line per package.
+ */
+function formatDependencySection(updates: DependencyUpdate[]): string {
+  const total = updates.reduce((sum, update) => sum + update.count, 0)
+  const summary = `${plural(total, 'update')} across ${plural(updates.length, 'package')}`
+  const lines = updates.map(({ name, from, to, count }) => `- ${name} ${from} → ${to}${count > 1 ? ` (${count} updates)` : ''}`)
+
+  return ['### 📦 Dependencies\n', '<details>', `<summary>${summary}</summary>\n`, ...lines, '\n</details>\n'].join('\n')
+}
+
+function plural(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`
 }
 
 /**

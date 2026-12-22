@@ -50,6 +50,7 @@ function getConfig(): ActionConfig {
     customRules: parseCustomRules(customRulesInput),
     includeBodyInChangelog: core.getBooleanInput('include-body-in-changelog'),
     changelogOtherSection: core.getInput('changelog-other-section'),
+    groupDependencyUpdates: core.getBooleanInput('group-dependency-updates'),
     bumpMinorPreMajor: core.getBooleanInput('bump-minor-pre-major'),
     majorTag: core.getBooleanInput('major-tag'),
     minorTag: core.getBooleanInput('minor-tag'),
@@ -243,6 +244,7 @@ export async function run(): Promise<void> {
     compareUrl: result.previousTag ? `${repositoryUrl}/compare/${result.previousTag}...${result.tag}` : undefined,
     otherSectionTitle: config.changelogOtherSection,
     nonConventionalCommits: listNonConventionalCommits(rawCommits),
+    dependencyCommits: config.groupDependencyUpdates ? rawCommits : undefined,
   })
 
   core.setOutput('changelog', changelog)
@@ -349,6 +351,7 @@ async function createMissingRelease(latestTag: TagInfo, tags: TagInfo[], config:
     compareUrl: previousTag ? `${repositoryUrl}/compare/${previousTag.name}...${latestTag.name}` : undefined,
     otherSectionTitle: config.changelogOtherSection,
     nonConventionalCommits: listNonConventionalCommits(rawCommits),
+    dependencyCommits: config.groupDependencyUpdates ? rawCommits : undefined,
   })
 
   const release = await createRelease({
