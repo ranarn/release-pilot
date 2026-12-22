@@ -6,27 +6,33 @@ import { calculateVersion, isNewMajor, sanitizeIdentifier, stripLeadingV, stripP
 
 describe('isNewMajor', () => {
   it.each([
-    ['1.4.4', '2.0.0'],
-    ['0.3.0', '1.0.0'],
-    ['1.4.4', '2.0.0-beta.0'],
-    ['2.0.0-beta.1', '2.0.0'],
-  ])('is true for %s -> %s', (previous, next) => {
-    expect(isNewMajor(previous, next)).toBe(true)
+    ['1.4.4', '2.0.0', '1.4.4'],
+    ['0.3.0', '1.0.0', '0.3.0'],
+    ['1.4.4', '2.0.0-beta.0', '1.4.4'],
+    ['2.0.0-beta.1', '2.0.0', '1.4.4'],
+    ['2.1.0-rc.0', '2.1.0', '1.4.4'],
+    ['2.0.1-rc.0', '2.0.1', '1.4.4'],
+    ['1.0.0-beta.0', '1.0.0', null],
+    ['2.1.0-rc.0', '2.1.0', 'v1.4.4'],
+  ])('is true for %s -> %s with highest stable %s', (previous, next, stable) => {
+    expect(isNewMajor(previous, next, stable)).toBe(true)
   })
 
   it.each([
-    ['2.0.0-beta.0', '2.0.0-beta.1'],
-    ['1.4.4', '1.5.0'],
-    ['0.3.0', '0.4.0'],
-    ['2.0.0', '2.0.1'],
-    ['2.1.0-beta.1', '2.1.0'],
-    ['2.0.1-beta.1', '2.0.1'],
-  ])('is false for %s -> %s', (previous, next) => {
-    expect(isNewMajor(previous, next)).toBe(false)
+    ['2.0.0-beta.0', '2.0.0-beta.1', '1.4.4'],
+    ['2.0.0-beta.0', '2.1.0-rc.0', '1.4.4'],
+    ['1.4.4', '1.5.0', '1.4.4'],
+    ['0.3.0', '0.4.0', '0.3.0'],
+    ['2.0.0', '2.0.1', '2.0.0'],
+    ['2.1.0-rc.0', '2.1.0', '2.0.0'],
+    ['2.0.1-beta.1', '2.0.1', '2.0.0'],
+    ['0.1.0-beta.0', '0.1.0', null],
+  ])('is false for %s -> %s with highest stable %s', (previous, next, stable) => {
+    expect(isNewMajor(previous, next, stable)).toBe(false)
   })
 
   it('is false without a previous version', () => {
-    expect(isNewMajor('', '1.0.0')).toBe(false)
+    expect(isNewMajor('', '1.0.0', null)).toBe(false)
   })
 })
 

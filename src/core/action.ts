@@ -20,7 +20,7 @@ import { parseReleaseFiles, resolveReleaseFiles } from '../release/files.js'
 import { withCommandsStopped } from '../release/log.js'
 import { determineBump, mergeRules, parseCustomRules } from '../release/rules.js'
 import { writeDraftSummary, writeSummary } from '../release/summary.js'
-import { findLatestTag, findPreviousTag, findTagOnCommit } from '../release/tags.js'
+import { findLatestStableTag, findLatestTag, findPreviousTag, findTagOnCommit } from '../release/tags.js'
 import { formatReleaseTitle } from '../release/title.js'
 import { calculateVersion, isNewMajor, stripLeadingV, versionComponents } from '../release/version.js'
 
@@ -239,7 +239,7 @@ export async function run(): Promise<void> {
   }
 
   // Before the version outputs and any write, so nothing can use or publish a blocked version
-  if (!config.allowMajor && isNewMajor(result.previousVersion ?? '', result.version)) {
+  if (!config.allowMajor && isNewMajor(result.previousVersion ?? '', result.version, findLatestStableTag(tags)?.version ?? null)) {
     core.setOutput('released', 'false')
     core.setOutput('previous-tag', result.previousTag)
     core.setOutput('previous-version', result.previousVersion)
@@ -252,6 +252,7 @@ export async function run(): Promise<void> {
         'Later runs fail the same way until one of these is done:',
         '1. If the major version is intended, run again with allow-major: true.',
         `2. If it is a mistake, tag the commit with the intended version by hand: git tag -a ${example} -m "${example}" ${commitRef} && git push origin ${example}`,
+        '   The tag only counts if it is higher than every existing version tag, so delete the prerelease tags of an abandoned major first.',
       ].join('\n')
     )
     return

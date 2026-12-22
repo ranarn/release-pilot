@@ -119,7 +119,7 @@ inputs:
     default: 'false'
 
   allow-major:
-    description: 'Set to "false" to fail the step, before anything is tagged, released or drafted, instead of releasing a new major version: a higher major number, or a prerelease of X.0.0 becoming X.0.0. Also fails a dry run. The initial release is never blocked.'
+    description: 'Set to "false" to fail the step, before anything is tagged, released or drafted, instead of releasing a new major version: a higher major number, or a prerelease becoming the first stable version of its major. Also fails a dry run. The initial release is never blocked.'
     required: false
     default: 'true'
 

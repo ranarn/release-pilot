@@ -126,16 +126,17 @@ export function calculateVersion(options: {
 
 /**
  * Whether going from `previousVersion` to `nextVersion` releases a new major version.
- * A prerelease of X.0.0 becoming the stable X.0.0 counts: X.0.0 has not been released before.
+ * A prerelease becoming stable also counts when its major is higher than that of
+ * `highestStableVersion` (or than 0 without one): that major has no stable release yet.
  * False without a previous version.
  */
-export function isNewMajor(previousVersion: string, nextVersion: string): boolean {
+export function isNewMajor(previousVersion: string, nextVersion: string, highestStableVersion: string | null): boolean {
   const previous = semver.parse(previousVersion)
   const next = semver.parse(nextVersion)
   if (!previous || !next) return false
   if (next.major > previous.major) return true
   const promoted = previous.prerelease.length > 0 && next.prerelease.length === 0
-  return promoted && next.minor === 0 && next.patch === 0
+  return promoted && next.major > (semver.parse(highestStableVersion)?.major ?? 0)
 }
 
 /**

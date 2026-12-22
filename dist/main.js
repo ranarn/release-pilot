@@ -19365,13 +19365,13 @@ var require_semver = __commonJS({
     var { safeRe: re, t } = require_re();
     var parseOptions = require_parse_options();
     var { compareIdentifiers } = require_identifiers();
-    var isPrereleaseIdentifier = (prerelease3, identifier) => {
+    var isPrereleaseIdentifier = (prerelease4, identifier) => {
       const identifiers = identifier.split(".");
-      if (identifiers.length > prerelease3.length) {
+      if (identifiers.length > prerelease4.length) {
         return false;
       }
       for (let i = 0; i < identifiers.length; i++) {
-        if (compareIdentifiers(prerelease3[i], identifiers[i]) !== 0) {
+        if (compareIdentifiers(prerelease4[i], identifiers[i]) !== 0) {
           return false;
         }
       }
@@ -19619,17 +19619,17 @@ var require_semver = __commonJS({
               }
             }
             if (identifier) {
-              let prerelease3 = [identifier, base];
+              let prerelease4 = [identifier, base];
               if (identifierBase === false) {
-                prerelease3 = [identifier];
+                prerelease4 = [identifier];
               }
               if (isPrereleaseIdentifier(this.prerelease, identifier)) {
                 const prereleaseBase = this.prerelease[identifier.split(".").length];
                 if (isNaN(prereleaseBase)) {
-                  this.prerelease = prerelease3;
+                  this.prerelease = prerelease4;
                 }
               } else {
-                this.prerelease = prerelease3;
+                this.prerelease = prerelease4;
               }
             }
             break;
@@ -19799,11 +19799,11 @@ var require_prerelease = __commonJS({
   "node_modules/.pnpm/semver@7.8.6/node_modules/semver/functions/prerelease.js"(exports, module) {
     "use strict";
     var parse5 = require_parse2();
-    var prerelease3 = (version, options) => {
+    var prerelease4 = (version, options) => {
       const parsed = parse5(version, options);
       return parsed && parsed.prerelease.length ? parsed.prerelease : null;
     };
-    module.exports = prerelease3;
+    module.exports = prerelease4;
   }
 });
 
@@ -20019,9 +20019,9 @@ var require_coerce = __commonJS({
       const major = match3[2];
       const minor = match3[3] || "0";
       const patch = match3[4] || "0";
-      const prerelease3 = options.includePrerelease && match3[5] ? `-${match3[5]}` : "";
+      const prerelease4 = options.includePrerelease && match3[5] ? `-${match3[5]}` : "";
       const build = options.includePrerelease && match3[6] ? `+${match3[6]}` : "";
-      return parse5(`${major}.${minor}.${patch}${prerelease3}${build}`, options);
+      return parse5(`${major}.${minor}.${patch}${prerelease4}${build}`, options);
     };
     module.exports = coerce;
   }
@@ -21286,7 +21286,7 @@ var require_semver2 = __commonJS({
     var major = require_major();
     var minor = require_minor();
     var patch = require_patch();
-    var prerelease3 = require_prerelease();
+    var prerelease4 = require_prerelease();
     var compare = require_compare();
     var rcompare2 = require_rcompare();
     var compareLoose = require_compare_loose();
@@ -21325,7 +21325,7 @@ var require_semver2 = __commonJS({
       major,
       minor,
       patch,
-      prerelease: prerelease3,
+      prerelease: prerelease4,
       compare,
       rcompare: rcompare2,
       compareLoose,
@@ -27612,7 +27612,7 @@ function getOctokit(token, options, ...additionalPlugins) {
 
 // src/git/github.ts
 async function createRelease(options) {
-  const { token, tag, title, body, draft, prerelease: prerelease3 } = options;
+  const { token, tag, title, body, draft, prerelease: prerelease4 } = options;
   const octokit = getOctokit(token);
   const { owner, repo } = context2.repo;
   const response = await octokit.rest.repos.createRelease({
@@ -27622,7 +27622,7 @@ async function createRelease(options) {
     name: title,
     body,
     draft,
-    prerelease: prerelease3,
+    prerelease: prerelease4,
     generate_release_notes: false
   });
   return { id: response.data.id, draft: response.data.draft, htmlUrl: response.data.html_url, uploadUrl: response.data.upload_url };
@@ -27979,6 +27979,9 @@ function versionTags(tags) {
 function findLatestTag(tags) {
   const sorted = versionTags(tags).sort((a, b) => semver.rcompare(a.version, b.version));
   return sorted[0] ?? null;
+}
+function findLatestStableTag(tags) {
+  return findLatestTag(tags.filter((t) => semver.valid(t.version) && semver.prerelease(t.version) === null));
 }
 function findPreviousTag(tags, current) {
   return findLatestTag(tags.filter((t) => semver.valid(t.version) && semver.lt(t.version, current.version)));
@@ -30828,7 +30831,7 @@ function formatReleaseTitle(template, values) {
 // src/release/version.ts
 var semver3 = __toESM(require_semver2(), 1);
 function calculateVersion(options) {
-  const { previousTag, prefix, bump, defaultBump, initialVersion, prerelease: prerelease3, prereleaseSuffix, bumpMinorPreMajor = false } = options;
+  const { previousTag, prefix, bump, defaultBump, initialVersion, prerelease: prerelease4, prereleaseSuffix, bumpMinorPreMajor = false } = options;
   let effectiveBump;
   if (bump === "none") {
     if (defaultBump === "false" || defaultBump === "none") {
@@ -30851,7 +30854,7 @@ function calculateVersion(options) {
       throw new Error(`Invalid initial version "${initialVersion}". Must be a valid semver string (e.g. "0.1.0").`);
     }
     const tag = `${prefix}${version}`;
-    if (prerelease3 && prereleaseSuffix) {
+    if (prerelease4 && prereleaseSuffix) {
       const preVersion = `${version}-${sanitizeIdentifier(prereleaseSuffix)}.0`;
       return {
         version: preVersion,
@@ -30880,7 +30883,7 @@ function calculateVersion(options) {
     effectiveBump = "minor";
   }
   let nextVersion;
-  if (prerelease3 && prereleaseSuffix) {
+  if (prerelease4 && prereleaseSuffix) {
     const identifier = sanitizeIdentifier(prereleaseSuffix);
     if (parsed.prerelease.length > 0 && String(parsed.prerelease[0]) === identifier) {
       const currentLevel = parsed.patch > 0 ? "patch" : parsed.minor > 0 ? "minor" : "major";
@@ -30908,13 +30911,13 @@ function calculateVersion(options) {
     isInitial: false
   };
 }
-function isNewMajor(previousVersion, nextVersion) {
+function isNewMajor(previousVersion, nextVersion, highestStableVersion) {
   const previous = semver3.parse(previousVersion);
   const next = semver3.parse(nextVersion);
   if (!previous || !next) return false;
   if (next.major > previous.major) return true;
   const promoted = previous.prerelease.length > 0 && next.prerelease.length === 0;
-  return promoted && next.minor === 0 && next.patch === 0;
+  return promoted && next.major > (semver3.parse(highestStableVersion)?.major ?? 0);
 }
 function versionComponents(version) {
   const parsed = semver3.parse(version);
@@ -31107,7 +31110,7 @@ async function run() {
     }
     return;
   }
-  if (!config.allowMajor && isNewMajor(result.previousVersion ?? "", result.version)) {
+  if (!config.allowMajor && isNewMajor(result.previousVersion ?? "", result.version, findLatestStableTag(tags)?.version ?? null)) {
     setOutput("released", "false");
     setOutput("previous-tag", result.previousTag);
     setOutput("previous-version", result.previousVersion);
@@ -31119,7 +31122,8 @@ async function run() {
         ...breaking.length > 0 ? [`Breaking commits: ${breaking.join(", ")}`] : [],
         "Later runs fail the same way until one of these is done:",
         "1. If the major version is intended, run again with allow-major: true.",
-        `2. If it is a mistake, tag the commit with the intended version by hand: git tag -a ${example} -m "${example}" ${commitRef} && git push origin ${example}`
+        `2. If it is a mistake, tag the commit with the intended version by hand: git tag -a ${example} -m "${example}" ${commitRef} && git push origin ${example}`,
+        "   The tag only counts if it is higher than every existing version tag, so delete the prerelease tags of an abandoned major first."
       ].join("\n")
     );
     return;

@@ -369,14 +369,14 @@ This also applies below 1.0.0: a breaking change during `0.x` releases `1.0.0`. 
 
 A `!` or a `BREAKING CHANGE:` footer is enough to release a new major version, for example when the footer ends up in a squash commit body by mistake. With `allow-major: false`, a run that would release one fails instead, before any tag, release or draft is created or changed.
 
-A new major version is a higher major number (`1.4.4` → `2.0.0` or `2.0.0-beta.0`, `0.3.0` → `1.0.0`), or a prerelease of `X.0.0` becoming the stable `X.0.0` (`2.0.0-beta.1` → `2.0.0`). The cause does not matter: breaking commits, custom rules and `default-bump: major` are treated the same. The initial release, the next prerelease of the same major and a breaking change that `bump-minor-pre-major` turns into a minor are not blocked.
+A new major version is a higher major number (`1.4.4` → `2.0.0` or `2.0.0-beta.0`, `0.3.0` → `1.0.0`), or a prerelease becoming the first stable version of its major (`2.0.0-beta.1` → `2.0.0`, or `2.1.0-rc.0` → `2.1.0` while the highest stable version is `1.x`). Without any stable version, that means a major above 0 (`1.0.0-beta.0` → `1.0.0`, but not `0.1.0-beta.0` → `0.1.0`). The cause does not matter: breaking commits, custom rules and `default-bump: major` are treated the same. The initial release, the next prerelease of the same major and a breaking change that `bump-minor-pre-major` turns into a minor are not blocked.
 
 A dry run fails too, so it can be used as a check. On failure `released` is `false`, `bump`, `previous-tag` and `previous-version` are set, and `version` and `tag` are empty. The error names both versions and the breaking commits.
 
-The breaking commit stays in the history, so every later run also fails until you do one of these:
+A blocked run changes nothing: the breaking commit, or the prerelease that was about to become stable, is still there, so every later run also fails until you do one of these:
 
 1. **The major version is intended:** run again with `allow-major: true`.
-2. **It is a mistake:** tag the commit with the intended version by hand, e.g. `git tag -a v1.5.0 -m "v1.5.0" && git push origin v1.5.0`. The next run counts from that tag.
+2. **It is a mistake:** tag the commit with the intended version by hand, e.g. `git tag -a v1.5.0 -m "v1.5.0" && git push origin v1.5.0`. The next run counts from that tag. It only does so if the tag is higher than every existing version tag, so to abandon a prerelease of the new major, delete its tags first (e.g. `git tag -d v2.0.0-beta.1 && git push origin --delete v2.0.0-beta.1`).
 
 To allow a major version for one run only, turn the input on through `workflow_dispatch`:
 

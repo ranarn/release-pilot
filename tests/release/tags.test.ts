@@ -2,7 +2,7 @@ import type { TagInfo } from '../../src/core/types.js'
 
 import { describe, expect, it } from 'vitest'
 
-import { findLatestTag, findPreviousTag, findTagOnCommit } from '../../src/release/tags.js'
+import { findLatestStableTag, findLatestTag, findPreviousTag, findTagOnCommit } from '../../src/release/tags.js'
 
 function tag(version: string): TagInfo {
   return { name: `v${version}`, version, sha: `sha-${version}` }
@@ -24,6 +24,20 @@ describe('findLatestTag with an empty prefix', () => {
 
   it('should fall back to v tags when the digit tags are not semver', () => {
     expect(findLatestTag([bare('1'), bare('1.4'), bare('v3.0.0')])?.name).toBe('v3.0.0')
+  })
+})
+
+describe('findLatestStableTag', () => {
+  it('skips prereleases', () => {
+    expect(findLatestStableTag([bare('1.4.4'), bare('2.1.0-rc.0'), bare('2.0.0-beta.0')])?.name).toBe('1.4.4')
+  })
+
+  it('counts v tags with an empty prefix when there are no others', () => {
+    expect(findLatestStableTag([bare('v1.4.4'), bare('v2.0.0-beta.0')])?.name).toBe('v1.4.4')
+  })
+
+  it('returns null without a stable version', () => {
+    expect(findLatestStableTag([bare('1.0.0-beta.0')])).toBeNull()
   })
 })
 
