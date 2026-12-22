@@ -5,7 +5,7 @@
   "type": "module",
   "description": "The definitive GitHub Action for semantic versioning, tagging, changelog generation, and releases — powered by Conventional Commits.",
   "main": "dist/main.js",
-  "packageManager": "pnpm@12.25.1",
+  "packageManager": "pnpm@12.30.1",
   "engines": {
     "node": ">=24"
   },
@@ -43,7 +43,7 @@
     "@types/semver": "^7.8.0",
     "@vitest/coverage-v8": "^5.1.2",
     "esbuild": "^0.28.2",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }
 }
