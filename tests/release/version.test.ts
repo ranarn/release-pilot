@@ -2,7 +2,39 @@ import { describe, expect, it } from 'vitest'
 
 import { parseCommits } from '../../src/release/commits.js'
 import { DEFAULT_RULES, determineBump } from '../../src/release/rules.js'
-import { calculateVersion, sanitizeIdentifier, stripLeadingV, stripPrefix, versionComponents } from '../../src/release/version.js'
+import { calculateVersion, isNewMajor, sanitizeIdentifier, stripLeadingV, stripPrefix, versionComponents } from '../../src/release/version.js'
+
+describe('isNewMajor', () => {
+  it.each([
+    ['1.4.4', '2.0.0', '1.4.4'],
+    ['0.3.0', '1.0.0', '0.3.0'],
+    ['1.4.4', '2.0.0-beta.0', '1.4.4'],
+    ['2.0.0-beta.1', '2.0.0', '1.4.4'],
+    ['2.1.0-rc.0', '2.1.0', '1.4.4'],
+    ['2.0.1-rc.0', '2.0.1', '1.4.4'],
+    ['1.0.0-beta.0', '1.0.0', null],
+    ['2.1.0-rc.0', '2.1.0', 'v1.4.4'],
+  ])('is true for %s -> %s with highest stable %s', (previous, next, stable) => {
+    expect(isNewMajor(previous, next, stable)).toBe(true)
+  })
+
+  it.each([
+    ['2.0.0-beta.0', '2.0.0-beta.1', '1.4.4'],
+    ['2.0.0-beta.0', '2.1.0-rc.0', '1.4.4'],
+    ['1.4.4', '1.5.0', '1.4.4'],
+    ['0.3.0', '0.4.0', '0.3.0'],
+    ['2.0.0', '2.0.1', '2.0.0'],
+    ['2.1.0-rc.0', '2.1.0', '2.0.0'],
+    ['2.0.1-beta.1', '2.0.1', '2.0.0'],
+    ['0.1.0-beta.0', '0.1.0', null],
+  ])('is false for %s -> %s with highest stable %s', (previous, next, stable) => {
+    expect(isNewMajor(previous, next, stable)).toBe(false)
+  })
+
+  it('is false without a previous version', () => {
+    expect(isNewMajor('', '1.0.0', null)).toBe(false)
+  })
+})
 
 describe('calculateVersion', () => {
   it('should handle initial release with no previous tags', () => {

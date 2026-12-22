@@ -28,6 +28,13 @@ export function findLatestTag(tags: TagInfo[]): TagInfo | null {
 }
 
 /**
+ * Return the highest tag that counts as a version (see `versionTags`) among the stable ones.
+ */
+export function findLatestStableTag(tags: TagInfo[]): TagInfo | null {
+  return findLatestTag(tags.filter(t => semver.valid(t.version) && semver.prerelease(t.version) === null))
+}
+
+/**
  * Return the highest tag that counts as a version (see `versionTags`) among those strictly
  * below the given tag's version.
  */
