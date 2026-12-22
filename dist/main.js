@@ -30541,7 +30541,7 @@ var semver2 = __toESM(require_semver2(), 1);
 var semver = __toESM(require_semver2(), 1);
 function versionTags(tags) {
   const valid5 = tags.filter((t) => semver.valid(t.version));
-  const unprefixed = valid5.filter((t) => /^\d/.test(t.version));
+  const unprefixed = valid5.filter((t) => t.version === t.name && /^\d/.test(t.name));
   return unprefixed.length > 0 ? unprefixed : valid5;
 }
 function findLatestTag(tags) {

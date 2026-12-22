@@ -53,6 +53,18 @@ describe('findTagOnCommit with an empty prefix', () => {
   })
 })
 
+describe('tag selection with a non-empty prefix', () => {
+  // A tag as listed for the prefix `app-`, whose remainder may itself start with `v`
+  const app = (version: string): TagInfo => ({ name: `app-${version}`, version, sha: 'head' })
+  const tags = [app('v2.0.0'), app('1.0.0')]
+
+  it('should rank a v remainder and a digit remainder by version alone', () => {
+    expect(findLatestTag(tags)?.name).toBe('app-v2.0.0')
+    expect(findTagOnCommit(tags, 'head')?.name).toBe('app-v2.0.0')
+    expect(findPreviousTag(tags, app('3.0.0'))?.name).toBe('app-v2.0.0')
+  })
+})
+
 describe('findLatestTag', () => {
   it('should return the highest semver tag regardless of input order', () => {
     expect(findLatestTag([tag('1.2.0'), tag('1.10.0'), tag('1.9.3')])?.name).toBe('v1.10.0')
