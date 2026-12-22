@@ -125,6 +125,20 @@ export function calculateVersion(options: {
 }
 
 /**
+ * Whether going from `previousVersion` to `nextVersion` releases a new major version.
+ * A prerelease of X.0.0 becoming the stable X.0.0 counts: X.0.0 has not been released before.
+ * False without a previous version.
+ */
+export function isNewMajor(previousVersion: string, nextVersion: string): boolean {
+  const previous = semver.parse(previousVersion)
+  const next = semver.parse(nextVersion)
+  if (!previous || !next) return false
+  if (next.major > previous.major) return true
+  const promoted = previous.prerelease.length > 0 && next.prerelease.length === 0
+  return promoted && next.minor === 0 && next.patch === 0
+}
+
+/**
  * Split a version into its components for use as action outputs.
  * `prerelease` is the joined prerelease identifiers (e.g. "beta.1"), or "" for a stable version.
  */

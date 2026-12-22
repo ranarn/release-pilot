@@ -259,6 +259,7 @@ just like `actions/checkout@v7` does:
 | `changelog-other-section` | Title of a changelog section for commits no other section covers. Empty omits them. See [Commits outside the sections](#commits-outside-the-sections). | `''` |
 | `group-dependency-updates` | Collapse dependency updates into one changelog line per package. See [Grouped dependency updates](#grouped-dependency-updates). | `false` (`true` in a rolling draft) |
 | `bump-minor-pre-major` | Below 1.0.0, turn major bumps (e.g. breaking changes) into minor bumps (`0.3.0` → `0.4.0`) | `false` |
+| `allow-major` | When `false`, fail before tagging instead of releasing a new major version. See [Blocking accidental major versions](#blocking-accidental-major-versions). | `true` |
 | `major-tag` | Create/update floating major tag (`v2` → latest `v2.x.x`) | `false` |
 | `minor-tag` | Create/update floating minor tag (`v2.3` → latest `v2.3.x`) | `false` |
 
@@ -364,6 +365,57 @@ BREAKING CHANGE: The auth token format has changed.
 
 This also applies below 1.0.0: a breaking change during `0.x` releases `1.0.0`. To stay in `0.x` during initial development, set `bump-minor-pre-major: true` — breaking changes then bump minor (`0.3.0` → `0.4.0`) until you tag `v1.0.0` yourself (`git tag -a v1.0.0 -m "v1.0.0" && git push origin v1.0.0`) or turn the option off.
 
+### Blocking accidental major versions
+
+A `!` or a `BREAKING CHANGE:` footer is enough to release a new major version, for example when the footer ends up in a squash commit body by mistake. With `allow-major: false`, a run that would release one fails instead, before any tag, release or draft is created or changed.
+
+A new major version is a higher major number (`1.4.4` → `2.0.0` or `2.0.0-beta.0`, `0.3.0` → `1.0.0`), or a prerelease of `X.0.0` becoming the stable `X.0.0` (`2.0.0-beta.1` → `2.0.0`). The cause does not matter: breaking commits, custom rules and `default-bump: major` are treated the same. The initial release, the next prerelease of the same major and a breaking change that `bump-minor-pre-major` turns into a minor are not blocked.
+
+A dry run fails too, so it can be used as a check. On failure `released` is `false`, `bump`, `previous-tag` and `previous-version` are set, and `version` and `tag` are empty. The error names both versions and the breaking commits.
+
+The breaking commit stays in the history, so every later run also fails until you do one of these:
+
+1. **The major version is intended:** run again with `allow-major: true`.
+2. **It is a mistake:** tag the commit with the intended version by hand, e.g. `git tag -a v1.5.0 -m "v1.5.0" && git push origin v1.5.0`. The next run counts from that tag.
+
+To allow a major version for one run only, turn the input on through `workflow_dispatch`:
+
+```yaml
+name: Release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      allow-major:
+        description: 'Allow a new major version'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: ✈️ Release Pilot
+        uses: ranarn/release-pilot@v1
+        with:
+          # "false" on push, where there are no inputs
+          allow-major: ${{ inputs.allow-major == true }}
+```
+
+Start that run from **Actions → Release → Run workflow**.
+
 ## How It Works
 
 ```mermaid
@@ -376,7 +428,9 @@ graph TD
     F -->|Yes| G[Calculate next version]
     F -->|No + default=none/false| H[Skip — no release]
     F -->|No + default=patch/minor/major| G
-    G --> I[Generate changelog]
+    G --> Q{New major and allow-major: false?}
+    Q -->|Yes| R[Fail the step]
+    Q -->|No| I[Generate changelog]
     I --> J{Dry run?}
     J -->|Yes| K[Output results only]
     J -->|No| L[Create git tag]

@@ -30908,6 +30908,14 @@ function calculateVersion(options) {
     isInitial: false
   };
 }
+function isNewMajor(previousVersion, nextVersion) {
+  const previous = semver3.parse(previousVersion);
+  const next = semver3.parse(nextVersion);
+  if (!previous || !next) return false;
+  if (next.major > previous.major) return true;
+  const promoted = previous.prerelease.length > 0 && next.prerelease.length === 0;
+  return promoted && next.minor === 0 && next.patch === 0;
+}
 function versionComponents(version) {
   const parsed = semver3.parse(version);
   if (!parsed) {
@@ -30958,6 +30966,7 @@ function getConfig() {
     groupDependencyUpdates: getInput("group-dependency-updates") ? getBooleanInput("group-dependency-updates") : void 0,
     rollingDraft: getBooleanInput("rolling-draft"),
     bumpMinorPreMajor: getBooleanInput("bump-minor-pre-major"),
+    allowMajor: getBooleanInput("allow-major"),
     majorTag: getBooleanInput("major-tag"),
     minorTag: getBooleanInput("minor-tag"),
     releaseFiles: getInput("release-files")
@@ -31096,6 +31105,23 @@ async function run() {
     if (rolling) {
       await refreshDraftWithoutNewTag(tags, config);
     }
+    return;
+  }
+  if (!config.allowMajor && isNewMajor(result.previousVersion ?? "", result.version)) {
+    setOutput("released", "false");
+    setOutput("previous-tag", result.previousTag);
+    setOutput("previous-version", result.previousVersion);
+    const breaking = commits.filter((c) => c.breaking).map((c) => c.hash.slice(0, 7));
+    const example = `${config.prefix}X.Y.Z`;
+    setFailed(
+      [
+        `Blocked a new major version: ${result.previousVersion} -> ${result.version} (allow-major is false). Nothing was tagged or released.`,
+        ...breaking.length > 0 ? [`Breaking commits: ${breaking.join(", ")}`] : [],
+        "Later runs fail the same way until one of these is done:",
+        "1. If the major version is intended, run again with allow-major: true.",
+        `2. If it is a mistake, tag the commit with the intended version by hand: git tag -a ${example} -m "${example}" ${commitRef} && git push origin ${example}`
+      ].join("\n")
+    );
     return;
   }
   info(`\u{1F680} New version: ${result.version}`);

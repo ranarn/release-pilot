@@ -22,7 +22,7 @@ import { determineBump, mergeRules, parseCustomRules } from '../release/rules.js
 import { writeDraftSummary, writeSummary } from '../release/summary.js'
 import { findLatestTag, findPreviousTag, findTagOnCommit } from '../release/tags.js'
 import { formatReleaseTitle } from '../release/title.js'
-import { calculateVersion, stripLeadingV, versionComponents } from '../release/version.js'
+import { calculateVersion, isNewMajor, stripLeadingV, versionComponents } from '../release/version.js'
 
 /**
  * Parse action inputs into a typed configuration.
@@ -55,6 +55,7 @@ function getConfig(): ActionConfig {
     groupDependencyUpdates: core.getInput('group-dependency-updates') ? core.getBooleanInput('group-dependency-updates') : undefined,
     rollingDraft: core.getBooleanInput('rolling-draft'),
     bumpMinorPreMajor: core.getBooleanInput('bump-minor-pre-major'),
+    allowMajor: core.getBooleanInput('allow-major'),
     majorTag: core.getBooleanInput('major-tag'),
     minorTag: core.getBooleanInput('minor-tag'),
     releaseFiles: core.getInput('release-files'),
@@ -234,6 +235,25 @@ export async function run(): Promise<void> {
     if (rolling) {
       await refreshDraftWithoutNewTag(tags, config)
     }
+    return
+  }
+
+  // Before the version outputs and any write, so nothing can use or publish a blocked version
+  if (!config.allowMajor && isNewMajor(result.previousVersion ?? '', result.version)) {
+    core.setOutput('released', 'false')
+    core.setOutput('previous-tag', result.previousTag)
+    core.setOutput('previous-version', result.previousVersion)
+    const breaking = commits.filter(c => c.breaking).map(c => c.hash.slice(0, 7))
+    const example = `${config.prefix}X.Y.Z`
+    core.setFailed(
+      [
+        `Blocked a new major version: ${result.previousVersion} -> ${result.version} (allow-major is false). Nothing was tagged or released.`,
+        ...(breaking.length > 0 ? [`Breaking commits: ${breaking.join(', ')}`] : []),
+        'Later runs fail the same way until one of these is done:',
+        '1. If the major version is intended, run again with allow-major: true.',
+        `2. If it is a mistake, tag the commit with the intended version by hand: git tag -a ${example} -m "${example}" ${commitRef} && git push origin ${example}`,
+      ].join('\n')
+    )
     return
   }
 
