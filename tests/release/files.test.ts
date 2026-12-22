@@ -93,6 +93,14 @@ describe('resolveReleaseFiles', () => {
     expect(await resolve('sub/**')).toEqual(inRoot('sub/deep/deeper.zip', 'sub/nested.zip'))
   })
 
+  it('should include every file below a directory matched by *', async () => {
+    expect(await resolve('sub/*')).toEqual(inRoot('sub/deep/deeper.zip', 'sub/nested.zip'))
+  })
+
+  it('should leave out everything below an excluded directory', async () => {
+    expect(await resolve('**/*.zip', '!sub')).toEqual(inRoot('app.zip'))
+  })
+
   it('should match ? against exactly one character', async () => {
     expect(await resolve('file?.txt')).toEqual(inRoot('file1.txt', 'file2.txt'))
   })
