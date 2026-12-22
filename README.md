@@ -236,7 +236,7 @@ just like `actions/checkout@v7` does:
 | Input | Description | Default |
 |-------|-------------|---------|
 | `token` | GitHub token used to create the GitHub Release. Tags are pushed with the git credentials from `actions/checkout` (see [Requirements](#requirements)). | `${{ github.token }}` |
-| `prefix` | Tag prefix | `v` |
+| `prefix` | Tag prefix. With an empty prefix, `v` tags count as versions only when there are no unprefixed version tags. | `v` |
 | `default-bump` | Bump applied when no commit maps to a bump — including pushes with only `docs:`, `chore:`, `ci:` etc. or non-conventional commits. One of `patch`, `minor`, `major`, `none`, `false`. Both `none` and `false` skip the release in that case; `none` is recommended for libraries and actions. | `patch` |
 | `initial-version` | Starting version when no tags exist. Must be valid semver. | `0.1.0` |
 | `prerelease` | Enable prerelease mode. Runs on any branch (ignores `branches`); pull requests are still skipped. | `false` |

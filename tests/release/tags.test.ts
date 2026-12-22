@@ -8,6 +8,51 @@ function tag(version: string): TagInfo {
   return { name: `v${version}`, version, sha: `sha-${version}` }
 }
 
+// A tag as listed for an empty prefix, where the version is the whole tag name
+function bare(name: string, sha = `sha-${name}`): TagInfo {
+  return { name, version: name, sha }
+}
+
+describe('findLatestTag with an empty prefix', () => {
+  it('should ignore v tags when there is an unprefixed version tag', () => {
+    expect(findLatestTag([bare('v3.0.0'), bare('1.4.0')])?.name).toBe('1.4.0')
+  })
+
+  it('should return the highest v tag when there are only v tags', () => {
+    expect(findLatestTag([bare('v2.0.0'), bare('v10.0.0'), bare('v3'), bare('latest')])?.name).toBe('v10.0.0')
+  })
+
+  it('should fall back to v tags when the digit tags are not semver', () => {
+    expect(findLatestTag([bare('1'), bare('1.4'), bare('v3.0.0')])?.name).toBe('v3.0.0')
+  })
+})
+
+describe('findPreviousTag with an empty prefix', () => {
+  it('should prefer an unprefixed tag over a higher v tag below the current one', () => {
+    expect(findPreviousTag([bare('v2.0.0'), bare('1.4.0'), bare('2.0.1')], bare('2.0.1'))?.name).toBe('1.4.0')
+  })
+
+  it('should fall back to v tags when no unprefixed tag is below the current one', () => {
+    expect(findPreviousTag([bare('v1.0.0'), bare('v2.0.0'), bare('2.0.1')], bare('2.0.1'))?.name).toBe('v2.0.0')
+  })
+})
+
+describe('findTagOnCommit with an empty prefix', () => {
+  const head = 'a'.repeat(40)
+
+  it('should ignore a v tag on the commit when the repository has unprefixed tags', () => {
+    expect(findTagOnCommit([bare('v3.0.0', head), bare('1.4.0')], head)).toBeNull()
+  })
+
+  it('should return the unprefixed tag when the commit also carries a higher v tag', () => {
+    expect(findTagOnCommit([bare('v3.0.0', head), bare('1.4.0', head)], head)?.name).toBe('1.4.0')
+  })
+
+  it('should return the v tag on the commit when there are only v tags', () => {
+    expect(findTagOnCommit([bare('v3.0.0', head), bare('v2.0.0')], head)?.name).toBe('v3.0.0')
+  })
+})
+
 describe('findLatestTag', () => {
   it('should return the highest semver tag regardless of input order', () => {
     expect(findLatestTag([tag('1.2.0'), tag('1.10.0'), tag('1.9.3')])?.name).toBe('v1.10.0')

@@ -9,14 +9,21 @@ import type { TagInfo } from '../core/types.js'
 import * as semver from 'semver'
 
 /**
+ * Return the tags that count as versions. With an empty prefix the version is the whole tag
+ * name, so `v` tags count only when no tag is valid semver starting with a digit.
+ */
+function versionTags(tags: TagInfo[]): TagInfo[] {
+  const valid = tags.filter(t => semver.valid(t.version))
+  const unprefixed = valid.filter(t => /^\d/.test(t.version))
+  return unprefixed.length > 0 ? unprefixed : valid
+}
+
+/**
  * Return the tag with the highest semver version, ignoring non-semver tags (e.g. floating `v1`).
  */
 export function findLatestTag(tags: TagInfo[]): TagInfo | null {
-  const valid = tags.filter(t => semver.valid(t.version))
-  if (valid.length === 0) return null
-
-  valid.sort((a, b) => semver.rcompare(a.version, b.version))
-  return valid[0] ?? null
+  const sorted = versionTags(tags).sort((a, b) => semver.rcompare(a.version, b.version))
+  return sorted[0] ?? null
 }
 
 /**
@@ -31,5 +38,6 @@ export function findPreviousTag(tags: TagInfo[], current: TagInfo): TagInfo | nu
  */
 export function findTagOnCommit(tags: TagInfo[], sha: string): TagInfo | null {
   const commit = sha.toLowerCase()
-  return findLatestTag(tags.filter(t => t.sha.toLowerCase() === commit))
+  // Narrowed to the commit only afterwards: which tags count is decided by the whole repository
+  return findLatestTag(versionTags(tags).filter(t => t.sha.toLowerCase() === commit))
 }
