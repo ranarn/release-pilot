@@ -7,10 +7,8 @@
 import type { DraftRefresh } from '../release/summary.js'
 import type { ActionConfig, BumpType, ReleaseInfo, TagInfo } from './types.js'
 
-import { stat } from 'node:fs/promises'
 import * as path from 'node:path'
 import * as core from '@actions/core'
-import * as glob from '@actions/glob'
 import * as semver from 'semver'
 
 import { createAnnotatedTag, createLightweightTag, forceUpdateTag, getBranchFromRef, getCommitsBetween, isPullRequest, isShallowClone, listTags, setupGit } from '../git/git.js'
@@ -18,7 +16,7 @@ import { createRelease, findRelease, isDraftRelease, listReleases, publishReleas
 import { generateChangelog } from '../release/changelog.js'
 import { isSkipCi, listNonConventionalCommits, parseCommits } from '../release/commits.js'
 import { buildDraftBody, findBaselineTag, findRollingDrafts, findStableTag } from '../release/draft.js'
-import { parseReleaseFiles, selectReleaseFiles } from '../release/files.js'
+import { parseReleaseFiles, resolveReleaseFiles } from '../release/files.js'
 import { withCommandsStopped } from '../release/log.js'
 import { determineBump, mergeRules, parseCustomRules } from '../release/rules.js'
 import { writeDraftSummary, writeSummary } from '../release/summary.js'
@@ -491,24 +489,6 @@ async function finishRelease(release: ReleaseInfo, files: string[], config: Acti
   core.info(`✅ Release ready: ${releaseUrl}`)
   core.setOutput('release-url', releaseUrl)
   return releaseUrl
-}
-
-/**
- * Resolve the release-files patterns to the files to upload. Each include pattern is
- * globbed on its own (with every exclude pattern) so a pattern that matches nothing fails.
- */
-async function resolveReleaseFiles(patterns: { include: string[]; exclude: string[] }): Promise<string[]> {
-  const matches: { pattern: string; files: string[] }[] = []
-  for (const pattern of patterns.include) {
-    const globber = await glob.create([pattern, ...patterns.exclude].join('\n'), { matchDirectories: false })
-    matches.push({ pattern, files: await globber.glob() })
-  }
-
-  const files = selectReleaseFiles(matches)
-  for (const file of files) {
-    core.info(`📎 Release file: ${file} (${(await stat(file)).size} bytes)`)
-  }
-  return files
 }
 
 /**
