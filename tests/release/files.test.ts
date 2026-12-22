@@ -89,6 +89,10 @@ describe('resolveReleaseFiles', () => {
     expect(await resolve('**/*.zip')).toEqual(inRoot('app.zip', 'sub/deep/deeper.zip', 'sub/nested.zip'))
   })
 
+  it('should return only files when ** also matches directories', async () => {
+    expect(await resolve('sub/**')).toEqual(inRoot('sub/deep/deeper.zip', 'sub/nested.zip'))
+  })
+
   it('should match ? against exactly one character', async () => {
     expect(await resolve('file?.txt')).toEqual(inRoot('file1.txt', 'file2.txt'))
   })
