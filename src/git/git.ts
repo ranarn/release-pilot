@@ -110,7 +110,8 @@ export async function createLightweightTag(tag: string, sha: string): Promise<vo
  */
 export async function createAnnotatedTag(tag: string, sha: string, message: string): Promise<void> {
   // Through stdin: exec echoes the command line unescaped, so a message in it could run workflow commands
-  await exec.exec('git', ['tag', '-a', tag, sha, '-F', '-'], { input: Buffer.from(message) })
+  // The default cleanup mode, strip, drops lines starting with '#', which removes the changelog's headings
+  await exec.exec('git', ['tag', '-a', tag, sha, '--cleanup=whitespace', '-F', '-'], { input: Buffer.from(message) })
   await exec.exec('git', ['push', 'origin', tag])
 }
 

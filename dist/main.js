@@ -25986,7 +25986,7 @@ async function createLightweightTag(tag, sha) {
   await exec("git", ["push", "origin", tag]);
 }
 async function createAnnotatedTag(tag, sha, message) {
-  await exec("git", ["tag", "-a", tag, sha, "-F", "-"], { input: Buffer.from(message) });
+  await exec("git", ["tag", "-a", tag, sha, "--cleanup=whitespace", "-F", "-"], { input: Buffer.from(message) });
   await exec("git", ["push", "origin", tag]);
 }
 async function forceUpdateTag(tag, sha) {
