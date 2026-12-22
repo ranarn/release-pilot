@@ -24,7 +24,7 @@ import { determineBump, mergeRules, parseCustomRules } from '../release/rules.js
 import { writeDraftSummary, writeSummary } from '../release/summary.js'
 import { findLatestTag, findPreviousTag, findTagOnCommit } from '../release/tags.js'
 import { formatReleaseTitle } from '../release/title.js'
-import { calculateVersion, versionComponents } from '../release/version.js'
+import { calculateVersion, stripLeadingV, versionComponents } from '../release/version.js'
 
 /**
  * Parse action inputs into a typed configuration.
@@ -168,7 +168,7 @@ export async function run(): Promise<void> {
   if (existingTag) {
     core.info(`📌 Commit ${commitRef} is already released as ${existingTag.name}.`)
     core.setOutput('existing-tag', existingTag.name)
-    core.setOutput('existing-version', existingTag.version)
+    core.setOutput('existing-version', stripLeadingV(existingTag.version))
   }
 
   // Get commits since last tag
@@ -183,7 +183,7 @@ export async function run(): Promise<void> {
     core.setOutput('released', 'false')
     core.setOutput('bump', 'none')
     core.setOutput('previous-tag', latestTag.name)
-    core.setOutput('previous-version', latestTag.version)
+    core.setOutput('previous-version', stripLeadingV(latestTag.version))
     if (rolling) {
       await refreshDraftWithoutNewTag(tags, config)
     } else if (config.createRelease && !config.dryRun) {
@@ -386,7 +386,7 @@ async function createMissingRelease(latestTag: TagInfo, tags: TagInfo[], config:
   const release = await createRelease({
     token: config.token,
     tag: latestTag.name,
-    title: formatReleaseTitle(config.releaseTitle, { version: latestTag.version, tag: latestTag.name }),
+    title: formatReleaseTitle(config.releaseTitle, { version: stripLeadingV(latestTag.version), tag: latestTag.name }),
     body: changelog,
     draft: config.releaseDraft || files.length > 0,
     prerelease: semver.prerelease(latestTag.version) !== null,

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { parseCommits } from '../../src/release/commits.js'
 import { DEFAULT_RULES, determineBump } from '../../src/release/rules.js'
-import { calculateVersion, sanitizeIdentifier, stripPrefix, versionComponents } from '../../src/release/version.js'
+import { calculateVersion, sanitizeIdentifier, stripLeadingV, stripPrefix, versionComponents } from '../../src/release/version.js'
 
 describe('calculateVersion', () => {
   it('should handle initial release with no previous tags', () => {
@@ -387,6 +387,44 @@ describe('stripPrefix', () => {
 
   it('should return original if prefix not found', () => {
     expect(stripPrefix('1.0.0', 'v')).toBe('1.0.0')
+  })
+})
+
+describe('stripLeadingV', () => {
+  it.each([
+    ['v2.0.0', '2.0.0'],
+    ['2.0.0', '2.0.0'],
+    ['v2.0.0-rc.1', '2.0.0-rc.1'],
+    ['v2.0.0+build.5', '2.0.0+build.5'],
+  ])('should turn %s into %s', (input, expected) => {
+    expect(stripLeadingV(input)).toBe(expected)
+  })
+})
+
+describe('calculateVersion — empty prefix with a v-prefixed previous tag', () => {
+  const base = {
+    prefix: '',
+    initialVersion: '0.1.0',
+    prerelease: false,
+    prereleaseSuffix: '',
+  }
+
+  it('should report the previous version without v and keep the real tag name', () => {
+    const result = calculateVersion({ ...base, previousTag: 'v2.0.0', bump: 'patch', defaultBump: 'patch' })
+    expect(result).toMatchObject({ previousVersion: '2.0.0', previousTag: 'v2.0.0', version: '2.0.1', tag: '2.0.1' })
+  })
+
+  it('should report the previous version without v when no bump is needed', () => {
+    const result = calculateVersion({ ...base, previousTag: 'v2.0.0', bump: 'none', defaultBump: 'false' })
+    expect(result).toMatchObject({ previousVersion: '2.0.0', previousTag: 'v2.0.0' })
+  })
+
+  it.each([
+    ['v2.0.0-rc.1', '2.0.0-rc.1'],
+    ['v2.0.0+build.5', '2.0.0+build.5'],
+  ])('should keep everything after the v of %s', (previousTag, previousVersion) => {
+    expect(calculateVersion({ ...base, previousTag, bump: 'patch', defaultBump: 'patch' }).previousVersion).toBe(previousVersion)
+    expect(calculateVersion({ ...base, previousTag, bump: 'none', defaultBump: 'false' }).previousVersion).toBe(previousVersion)
   })
 })
 
