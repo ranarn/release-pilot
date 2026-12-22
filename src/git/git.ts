@@ -10,6 +10,17 @@ import * as core from '@actions/core'
 import * as exec from '@actions/exec'
 
 /**
+ * Collect stdout and decode it once: a multi-byte character can be split across chunks.
+ */
+export function collectStdout(): { listeners: { stdout: (data: Buffer) => void }; text: () => string } {
+  const chunks: Buffer[] = []
+  return {
+    listeners: { stdout: data => chunks.push(data) },
+    text: () => Buffer.concat(chunks).toString(),
+  }
+}
+
+/**
  * Get the list of commits between two refs.
  *
  * Returns commits in reverse chronological order (newest first).
@@ -20,17 +31,14 @@ export async function getCommitsBetween(from: string | null, to: string): Promis
   // Use %x00 as delimiter between fields and %x01 as delimiter between commits
   const format = '%H%x00%B%x01'
 
-  let output = ''
+  const stdout = collectStdout()
   await exec.exec('git', ['log', `--format=${format}`, range], {
     silent: true,
-    listeners: {
-      stdout: data => {
-        output += data.toString()
-      },
-    },
+    listeners: stdout.listeners,
   })
 
-  return output
+  return stdout
+    .text()
     .split('\x01')
     .map(entry => entry.trim())
     .filter(Boolean)
@@ -49,18 +57,14 @@ export async function getCommitsBetween(from: string | null, to: string): Promis
  * semver here — `findLatestTag` in core/action.ts does that.
  */
 export async function listTags(prefix: string): Promise<TagInfo[]> {
-  let output = ''
+  const stdout = collectStdout()
   // Use --format to get name and commit SHA in one call instead of N+1 rev-list calls.
   // %(*objectname) dereferences annotated tag objects to the commit SHA; empty for lightweight tags.
   // %(objectname) is the tag object SHA for annotated tags, or the commit SHA for lightweight tags.
   const exitCode = await exec.exec('git', ['tag', '--list', '--sort=-version:refname', '--format=%(refname:short)\t%(*objectname)\t%(objectname)', `${prefix}*`], {
     silent: true,
     ignoreReturnCode: true,
-    listeners: {
-      stdout: data => {
-        output += data.toString()
-      },
-    },
+    listeners: stdout.listeners,
   })
 
   if (exitCode !== 0) {
@@ -70,7 +74,7 @@ export async function listTags(prefix: string): Promise<TagInfo[]> {
 
   const tags: TagInfo[] = []
 
-  for (const line of output.split('\n')) {
+  for (const line of stdout.text().split('\n')) {
     const trimmed = line.trim()
     if (!trimmed) continue
 
@@ -105,7 +109,8 @@ export async function createLightweightTag(tag: string, sha: string): Promise<vo
  * Create an annotated git tag with a message.
  */
 export async function createAnnotatedTag(tag: string, sha: string, message: string): Promise<void> {
-  await exec.exec('git', ['tag', '-a', tag, sha, '-m', message])
+  // Through stdin: exec echoes the command line unescaped, so a message in it could run workflow commands
+  await exec.exec('git', ['tag', '-a', tag, sha, '-F', '-'], { input: Buffer.from(message) })
   await exec.exec('git', ['push', 'origin', tag])
 }
 
@@ -127,17 +132,13 @@ export async function forceUpdateTag(tag: string, sha: string): Promise<void> {
  * A shallow clone is missing tag history and will produce incorrect version results.
  */
 export async function isShallowClone(): Promise<boolean> {
-  let output = ''
+  const stdout = collectStdout()
   await exec.exec('git', ['rev-parse', '--is-shallow-repository'], {
     silent: true,
     ignoreReturnCode: true,
-    listeners: {
-      stdout: data => {
-        output += data.toString()
-      },
-    },
+    listeners: stdout.listeners,
   })
-  return output.trim() === 'true'
+  return stdout.text().trim() === 'true'
 }
 
 /**

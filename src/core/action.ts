@@ -4,6 +4,7 @@
  * Ties together all modules to execute the Release Pilot workflow.
  */
 
+import type { DraftRefresh } from '../release/summary.js'
 import type { ActionConfig, BumpType, ReleaseInfo, TagInfo } from './types.js'
 
 import { stat } from 'node:fs/promises'
@@ -13,12 +14,14 @@ import * as glob from '@actions/glob'
 import * as semver from 'semver'
 
 import { createAnnotatedTag, createLightweightTag, forceUpdateTag, getBranchFromRef, getCommitsBetween, isPullRequest, isShallowClone, listTags, setupGit } from '../git/git.js'
-import { createRelease, findRelease, publishRelease, uploadReleaseAssets } from '../git/github.js'
+import { createRelease, findRelease, listReleases, publishRelease, updateRelease, uploadReleaseAssets } from '../git/github.js'
 import { generateChangelog } from '../release/changelog.js'
-import { isSkipCi, parseCommits } from '../release/commits.js'
+import { isSkipCi, listNonConventionalCommits, parseCommits } from '../release/commits.js'
+import { buildDraftBody, findBaselineTag, findRollingDrafts, findStableTag } from '../release/draft.js'
 import { parseReleaseFiles, selectReleaseFiles } from '../release/files.js'
+import { withCommandsStopped } from '../release/log.js'
 import { determineBump, mergeRules, parseCustomRules } from '../release/rules.js'
-import { writeSummary } from '../release/summary.js'
+import { writeDraftSummary, writeSummary } from '../release/summary.js'
 import { findLatestTag, findPreviousTag, findTagOnCommit } from '../release/tags.js'
 import { formatReleaseTitle } from '../release/title.js'
 import { calculateVersion, versionComponents } from '../release/version.js'
@@ -49,6 +52,10 @@ function getConfig(): ActionConfig {
     dryRun: core.getBooleanInput('dry-run'),
     customRules: parseCustomRules(customRulesInput),
     includeBodyInChangelog: core.getBooleanInput('include-body-in-changelog'),
+    changelogOtherSection: core.getInput('changelog-other-section'),
+    // getBooleanInput throws on an empty string, and unset means on for a rolling draft
+    groupDependencyUpdates: core.getInput('group-dependency-updates') ? core.getBooleanInput('group-dependency-updates') : undefined,
+    rollingDraft: core.getBooleanInput('rolling-draft'),
     bumpMinorPreMajor: core.getBooleanInput('bump-minor-pre-major'),
     majorTag: core.getBooleanInput('major-tag'),
     minorTag: core.getBooleanInput('minor-tag'),
@@ -97,6 +104,16 @@ export async function run(): Promise<void> {
     core.setFailed('release-files requires create-release: true.')
     return
   }
+  if (config.rollingDraft && !config.createRelease) {
+    core.setFailed('rolling-draft requires create-release: true.')
+    return
+  }
+  if (config.rollingDraft && releaseFilePatterns.include.length > 0) {
+    core.setFailed('rolling-draft cannot be combined with release-files.')
+    return
+  }
+  // Prereleases keep one release per tag
+  const rolling = config.rollingDraft && !config.prerelease
   core.setOutput('release-assets', '[]')
 
   // Check if this is a release branch
@@ -167,7 +184,9 @@ export async function run(): Promise<void> {
     core.setOutput('bump', 'none')
     core.setOutput('previous-tag', latestTag.name)
     core.setOutput('previous-version', latestTag.version)
-    if (config.createRelease && !config.dryRun) {
+    if (rolling) {
+      await refreshDraftWithoutNewTag(tags, config)
+    } else if (config.createRelease && !config.dryRun) {
       await createMissingRelease(latestTag, tags, config, releaseFiles, commitRef)
     }
     return
@@ -214,6 +233,9 @@ export async function run(): Promise<void> {
       core.setOutput('previous-tag', result.previousTag)
       core.setOutput('previous-version', result.previousVersion ?? '')
     }
+    if (rolling) {
+      await refreshDraftWithoutNewTag(tags, config)
+    }
     return
   }
 
@@ -240,6 +262,10 @@ export async function run(): Promise<void> {
     repositoryUrl,
     includeBody: config.includeBodyInChangelog,
     compareUrl: result.previousTag ? `${repositoryUrl}/compare/${result.previousTag}...${result.tag}` : undefined,
+    // With a rolling draft, these two inputs only shape the draft
+    otherSectionTitle: rolling ? undefined : config.changelogOtherSection,
+    nonConventionalCommits: listNonConventionalCommits(rawCommits),
+    dependencyCommits: config.groupDependencyUpdates && !rolling ? rawCommits : undefined,
   })
 
   core.setOutput('changelog', changelog)
@@ -249,10 +275,16 @@ export async function run(): Promise<void> {
     core.debug(changelog)
   }
 
+  // What a rolling draft points at once this run has tagged the commit
+  const newTag: TagInfo = { name: result.tag, version: result.version, sha: commitRef }
+
   // Dry run check
   if (config.dryRun) {
     core.info('🏜️ Dry run mode — no tags or releases will be created.')
     core.setOutput('released', 'false')
+    if (rolling) {
+      await refreshRollingDraft(newTag, tags, config)
+    }
     await writeSummary({
       result,
       commits,
@@ -282,7 +314,9 @@ export async function run(): Promise<void> {
 
   // Create GitHub Release (if enabled)
   let releaseUrl: string | null = null
-  if (config.createRelease) {
+  if (rolling) {
+    releaseUrl = (await refreshRollingDraft(newTag, tags, config))?.releaseUrl ?? null
+  } else if (config.createRelease) {
     core.info('📦 Creating GitHub Release...')
     const title = formatReleaseTitle(config.releaseTitle, { version: result.version, tag: result.tag })
 
@@ -344,6 +378,9 @@ async function createMissingRelease(latestTag: TagInfo, tags: TagInfo[], config:
     repositoryUrl,
     includeBody: config.includeBodyInChangelog,
     compareUrl: previousTag ? `${repositoryUrl}/compare/${previousTag.name}...${latestTag.name}` : undefined,
+    otherSectionTitle: config.changelogOtherSection,
+    nonConventionalCommits: listNonConventionalCommits(rawCommits),
+    dependencyCommits: config.groupDependencyUpdates ? rawCommits : undefined,
   })
 
   const release = await createRelease({
@@ -356,6 +393,70 @@ async function createMissingRelease(latestTag: TagInfo, tags: TagInfo[], config:
   })
 
   await finishRelease(release, files, config, false)
+}
+
+/**
+ * Refresh the rolling draft in a run that creates no tag, pointing it at the highest stable tag.
+ */
+async function refreshDraftWithoutNewTag(tags: TagInfo[], config: ActionConfig): Promise<void> {
+  const draft = await refreshRollingDraft(findStableTag(tags), tags, config)
+  if (draft) {
+    await writeDraftSummary(draft)
+  }
+}
+
+/**
+ * Create or update the one draft release covering every change from the last published release
+ * up to the target tag. A dry run only reads. Returns null when there is nothing to draft.
+ */
+async function refreshRollingDraft(target: TagInfo | null, tags: TagInfo[], config: ActionConfig): Promise<DraftRefresh | null> {
+  if (!target) {
+    core.info('No stable tag to draft a release for.')
+    return null
+  }
+
+  const releases = await listReleases({ token: config.token })
+  const baseline = findBaselineTag(tags, releases)
+  core.setOutput('release-baseline-tag', baseline?.name ?? '')
+
+  if (baseline?.name === target.name) {
+    core.info(`📌 ${target.name} is already published — nothing to release; leaving draft releases untouched.`)
+    return null
+  }
+
+  // target.sha rather than target.name: in a dry run the tag does not exist
+  const commits = (await getCommitsBetween(baseline?.sha ?? null, target.sha)).filter(c => !isSkipCi(c.message))
+  const repositoryUrl = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}`
+  const { changelog, body } = buildDraftBody(commits, mergeRules(config.customRules), {
+    repositoryUrl,
+    includeBody: config.includeBodyInChangelog,
+    compareUrl: baseline ? `${repositoryUrl}/compare/${baseline.name}...${target.name}` : undefined,
+    otherSectionTitle: config.changelogOtherSection || '📝 Other Changes',
+    groupDependencies: config.groupDependencyUpdates !== false,
+  })
+  core.setOutput('release-changelog', changelog)
+
+  const draft = { tag: target.name, baselineTag: baseline?.name ?? null, changelog }
+  if (config.dryRun) {
+    core.info(`🏜️ The draft release would point at ${target.name} and cover the changes since ${baseline?.name ?? 'the first commit'}:`)
+    core.info(withCommandsStopped(changelog))
+    return { ...draft, releaseUrl: null }
+  }
+
+  const drafts = findRollingDrafts(releases, config.prefix)
+  if (drafts.length > 1) {
+    core.warning(`Found ${drafts.length} rolling draft releases for prefix "${config.prefix}" — updating the newest (${drafts[0]?.tag}).`)
+  }
+
+  const title = formatReleaseTitle(config.releaseTitle, { version: target.version, tag: target.name })
+  const existing = drafts[0]
+  const releaseUrl = existing
+    ? await updateRelease({ token: config.token, id: existing.id, tag: target.name, title, body })
+    : (await createRelease({ token: config.token, tag: target.name, title, body, draft: true, prerelease: false })).htmlUrl
+
+  core.info(`✅ Draft release ${existing ? 'updated' : 'created'}: ${releaseUrl}`)
+  core.setOutput('release-url', releaseUrl)
+  return { ...draft, releaseUrl }
 }
 
 /**

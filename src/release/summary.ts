@@ -8,6 +8,52 @@ import type { ConventionalCommit, VersionResult } from '../core/types.js'
 
 import * as core from '@actions/core'
 
+/** The outcome of a rolling draft refresh; releaseUrl is null in a dry run. */
+export interface DraftRefresh {
+  tag: string
+  baselineTag: string | null
+  changelog: string
+  releaseUrl: string | null
+}
+
+// addTable emits an HTML table, inside which Markdown is not parsed
+function escapeHtml(text: string): string {
+  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
+}
+
+function code(text: string): string {
+  return `<code>${escapeHtml(text)}</code>`
+}
+
+function link(text: string, url: string): string {
+  return `<a href="${escapeHtml(url)}">${text}</a>`
+}
+
+/**
+ * Write the job summary of a run that only refreshed the rolling draft.
+ */
+export async function writeDraftSummary(draft: DraftRefresh): Promise<void> {
+  const { tag, baselineTag, changelog, releaseUrl } = draft
+
+  core.summary.addRaw(releaseUrl ? '# ✈️ Release Pilot — Draft Release\n\n' : '# ✈️ Release Pilot — Dry Run\n\n')
+  core.summary.addTable([
+    [
+      { data: 'Item', header: true },
+      { data: 'Value', header: true },
+    ],
+    ['🏷️ Draft Tag', code(tag)],
+    ['⏮️ Published Baseline', baselineTag ? code(baselineTag) : 'None'],
+    ...(releaseUrl ? [['🔗 Release', link('View Draft', releaseUrl)]] : []),
+  ])
+
+  if (changelog) {
+    core.summary.addRaw('\n## 📋 Changelog\n\n')
+    core.summary.addRaw(changelog)
+  }
+
+  await core.summary.write()
+}
+
 /**
  * Write a rich summary to the GitHub Actions Job Summary.
  */
@@ -36,15 +82,15 @@ export async function writeSummary(options: {
   const rows: [string, string][] = []
 
   if (result.version) {
-    rows.push(['🏷️ New Tag', `\`${result.tag}\``])
-    rows.push(['📦 Version', `\`${result.version}\``])
+    rows.push(['🏷️ New Tag', code(result.tag)])
+    rows.push(['📦 Version', code(result.version)])
   }
 
   if (result.previousTag) {
-    rows.push(['⏮️ Previous Tag', `\`${result.previousTag}\``])
+    rows.push(['⏮️ Previous Tag', code(result.previousTag)])
   }
 
-  rows.push(['📈 Bump', result.bump === 'none' ? 'No bump' : `**${result.bump}**`])
+  rows.push(['📈 Bump', result.bump === 'none' ? 'No bump' : `<strong>${result.bump}</strong>`])
   rows.push(['📝 Commits Analyzed', `${commits.length}`])
 
   if (result.isInitial) {
@@ -52,11 +98,11 @@ export async function writeSummary(options: {
   }
 
   if (releaseUrl) {
-    rows.push(['🔗 Release', `[View Release](${releaseUrl})`])
+    rows.push(['🔗 Release', link('View Release', releaseUrl)])
   }
 
   if (releaseFiles.length > 0) {
-    rows.push(['📎 Release Files', releaseFiles.map(name => `\`${name}\``).join(', ')])
+    rows.push(['📎 Release Files', releaseFiles.map(code).join(', ')])
   }
 
   summary.addTable([

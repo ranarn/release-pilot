@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { isSkipCi, parseCommit, parseCommits } from '../../src/release/commits.js'
+import { isSkipCi, listNonConventionalCommits, parseCommit, parseCommits } from '../../src/release/commits.js'
 
 describe('parseCommit', () => {
   it('should parse a simple feat commit', () => {
@@ -122,6 +122,37 @@ describe('parseCommits', () => {
       { message: 'another one', hash: 'b' },
     ]
     expect(parseCommits(commits)).toHaveLength(0)
+  })
+})
+
+describe('listNonConventionalCommits', () => {
+  it('should list the subject line of commits parseCommits drops, without the squash PR number', () => {
+    const commits = [
+      { message: 'Update readme (#12)\n\nLonger explanation.', hash: 'aaa' },
+      { message: 'feat: add login', hash: 'bbb' },
+      { message: 'wip: unmapped but conventional', hash: 'ccc' },
+      { message: 'Merge the two config loaders', hash: 'ddd' },
+    ]
+    expect(listNonConventionalCommits(commits)).toEqual([
+      { subject: 'Update readme', hash: 'aaa' },
+      { subject: 'Merge the two config loaders', hash: 'ddd' },
+    ])
+  })
+
+  it('should leave out merge commits', () => {
+    const messages = [
+      'Merge pull request #7 from o/topic',
+      "Merge branch 'main' into topic",
+      "Merge branches 'a' and 'b'",
+      "Merge remote-tracking branch 'origin/main'",
+      "Merge tag 'v1.0.0'",
+      "Merge commit 'abc1234'",
+    ]
+    expect(listNonConventionalCommits(messages.map(message => ({ message, hash: 'aaa' })))).toEqual([])
+  })
+
+  it('should leave out [skip ci] commits', () => {
+    expect(listNonConventionalCommits([{ message: 'Rebuild dist\n\n[skip ci]', hash: 'aaa' }])).toEqual([])
   })
 })
 
