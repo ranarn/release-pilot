@@ -141,9 +141,9 @@ The draft is read again right before the update. If it was published or deleted 
 
 The draft always lists [commits outside the sections](#commits-outside-the-sections), under `📝 Other Changes` unless `changelog-other-section` is set, and [groups dependency updates](#grouped-dependency-updates) unless `group-dependency-updates` is `false`. The `changelog` output ignores both inputs; read `release-changelog` for the draft's changelog. A body over 125,000 characters is shortened: dependency lines go first, then the oldest entries, and a line says how many were left out.
 
-`rolling-draft` requires `create-release: true` and a `concurrency` group with `cancel-in-progress: false`, cannot be combined with `release-files`, and is ignored for prereleases. `release-draft` has no effect with it: the rolling release is always created as a draft.
+`rolling-draft` requires `create-release: true` and a `concurrency` group with `cancel-in-progress: false`, shared by every run that can release (as `group: release` above), cannot be combined with `release-files`, and is ignored for prereleases. `release-draft` has no effect with it: the rolling release is always created as a draft.
 
-Without the group, overlapping runs can each create a draft, leaving duplicates, or a draft can list already released changes until the next run.
+Without the group, overlapping runs can each create a draft, leaving duplicates, or a draft can list already released changes until a later run rewrites it.
 
 ### Release with Build Artifacts
 
@@ -248,7 +248,7 @@ just like `actions/checkout@v7` does:
 | `branches` | Comma-separated release branch patterns (regex, anchored to full name). Ignored when `prerelease` is `true`. | `main,master` |
 | `create-release` | Create a GitHub Release | `false` |
 | `release-draft` | Create release as draft. No effect with `rolling-draft`, whose release is always a draft. | `false` |
-| `rolling-draft` | Keep one draft release since the last published release; manual edits to it are overwritten. Requires `create-release: true`. See [Rolling Draft Release](#rolling-draft-release). | `false` |
+| `rolling-draft` | Keep one draft release since the last published release; manual edits to it are overwritten. Requires `create-release: true` and a `concurrency` group. See [Rolling Draft Release](#rolling-draft-release). | `false` |
 | `release-title` | Release title template (`{{version}}`, `{{tag}}`) | `{{tag}}` |
 | `release-files` | Newline-separated glob patterns of files to upload as release assets (`!` excludes). Requires `create-release: true`. Each pattern must match a file and basenames must be unique. See [Release with Build Artifacts](#release-with-build-artifacts). | `''` |
 | `annotated` | Create annotated tags | `true` |

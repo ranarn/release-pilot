@@ -54,7 +54,7 @@ inputs:
 
   rolling-draft:
     description: |
-      Keep one draft release covering every change since the last published release, instead of one release per tag. Requires create-release: true and a workflow concurrency group with cancel-in-progress: false, and cannot be combined with release-files. Ignored for prereleases, and release-draft has no effect with it.
+      Keep one draft release covering every change since the last published release, instead of one release per tag. Requires create-release: true and a workflow concurrency group with cancel-in-progress: false, shared by every run that can release, and cannot be combined with release-files. Ignored for prereleases, and release-draft has no effect with it.
       Each run rewrites the tag name, title and body of the draft, so manual edits to them are overwritten.
       The draft always lists the other section ("📝 Other Changes" unless changelog-other-section is set) and groups dependency updates unless group-dependency-updates is false; the changelog output ignores both inputs.
     required: false
