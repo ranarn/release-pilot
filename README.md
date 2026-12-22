@@ -95,6 +95,52 @@ Create releases as drafts so you can review, edit, or batch multiple releases be
 
 > Drafts are invisible to users until you publish them. Go to **Releases → Edit draft → Publish release** when you're ready. The Conventional Commits changelog is already written for you.
 
+### Rolling Draft Release
+
+Keep tagging every push, but publish only when you choose to. One draft release collects every change since the last published release:
+
+```yaml
+name: Release
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+# Two runs at once could each create a draft
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: ✈️ Release Pilot
+        uses: ranarn/release-pilot@v1
+        with:
+          create-release: true
+          rolling-draft: true
+          release-title: 'Release {{tag}}'
+```
+
+Versions, tags and the `changelog` output work as without it. After tagging, and also on runs that create no tag, the action:
+
+1. Points the draft at the tag it created, or else at the highest stable tag.
+2. Starts the changelog at the highest stable tag with a published, non-prerelease release, or at the first commit when there is none. When that tag is the one the draft would point at, drafts are left alone.
+3. Updates the draft that carries the `<!-- release-pilot:rolling-draft -->` comment and a tag of the same prefix, or creates one.
+
+> **Manual edits are overwritten:** each run rewrites the draft's tag name, title and body. Edit the notes after publishing, or right before publishing while no run is in progress. Drafts without the comment and published releases are not selected.
+
+The draft always lists [commits outside the sections](#commits-outside-the-sections), under `📝 Other Changes` unless `changelog-other-section` is set, and [groups dependency updates](#grouped-dependency-updates) unless `group-dependency-updates` is `false`. The `changelog` output ignores both inputs; read `release-changelog` for the draft's changelog. A body over 125,000 characters is shortened: dependency lines go first, then the oldest entries, and a line says how many were left out.
+
+`rolling-draft` requires `create-release: true`, cannot be combined with `release-files`, and is ignored for prereleases. `release-draft` has no effect with it: the rolling release is always created as a draft.
+
 ### Release with Build Artifacts
 
 Upload files built earlier in the job as release assets:
@@ -195,7 +241,8 @@ just like `actions/checkout@v7` does:
 | `prerelease-suffix` | Prerelease identifier (e.g., `beta`) | Branch name |
 | `branches` | Comma-separated release branch patterns (regex, anchored to full name). Ignored when `prerelease` is `true`. | `main,master` |
 | `create-release` | Create a GitHub Release | `false` |
-| `release-draft` | Create release as draft | `false` |
+| `release-draft` | Create release as draft. No effect with `rolling-draft`, whose release is always a draft. | `false` |
+| `rolling-draft` | Keep one draft release since the last published release; manual edits to it are overwritten. Requires `create-release: true`. See [Rolling Draft Release](#rolling-draft-release). | `false` |
 | `release-title` | Release title template (`{{version}}`, `{{tag}}`) | `{{tag}}` |
 | `release-files` | Newline-separated glob patterns of files to upload as release assets (`!` excludes). Requires `create-release: true`. Each pattern must match a file and basenames must be unique. See [Release with Build Artifacts](#release-with-build-artifacts). | `''` |
 | `annotated` | Create annotated tags | `true` |
@@ -204,7 +251,7 @@ just like `actions/checkout@v7` does:
 | `custom-rules` | Custom commit type rules | `''` |
 | `include-body-in-changelog` | Include commit body in changelog | `false` |
 | `changelog-other-section` | Title of a changelog section for commits no other section covers. Empty omits them. See [Commits outside the sections](#commits-outside-the-sections). | `''` |
-| `group-dependency-updates` | Collapse dependency updates into one changelog line per package. See [Grouped dependency updates](#grouped-dependency-updates). | `false` |
+| `group-dependency-updates` | Collapse dependency updates into one changelog line per package. See [Grouped dependency updates](#grouped-dependency-updates). | `false` (`true` in a rolling draft) |
 | `bump-minor-pre-major` | Below 1.0.0, turn major bumps (e.g. breaking changes) into minor bumps (`0.3.0` → `0.4.0`) | `false` |
 | `major-tag` | Create/update floating major tag (`v2` → latest `v2.x.x`) | `false` |
 | `minor-tag` | Create/update floating minor tag (`v2.3` → latest `v2.3.x`) | `false` |
@@ -223,7 +270,9 @@ just like `actions/checkout@v7` does:
 | `existing-version` | Version of `existing-tag` without prefix | Same as `existing-tag` | `1.2.2` |
 | `bump` | Bump type applied | Always | `minor` |
 | `changelog` | Generated changelog (markdown), ending with a **Full Changelog** compare link when a previous tag exists | A version was calculated (also in dry run) | See below |
-| `release-url` | URL to GitHub Release | A GitHub Release was created | `https://...` |
+| `release-url` | URL to GitHub Release | A GitHub Release was created, or a rolling draft updated | `https://...` |
+| `release-changelog` | Changelog of the rolling draft | `rolling-draft` with something to draft (also in dry run) | See below |
+| `release-baseline-tag` | Published tag the rolling draft starts from | `rolling-draft` with a published release | `v1.0.0` |
 | `release-assets` | JSON array of download URLs of the uploaded `release-files` | Always after input validation; `[]` when nothing was uploaded | `["https://.../app.zip"]` |
 | `released` | Whether a new version tag was created. `true` regardless of whether a GitHub Release was made — check `release-url` for that. | Always | `true` |
 
@@ -350,7 +399,7 @@ Commits containing `[skip ci]` (case-insensitive; also `[skip-ci]` and `[skip_ci
 
 ### Re-runs recover a missing release
 
-If a run pushed the tag but failed before creating the GitHub Release, re-running it (or the next run with no new commits) creates the missing release for the latest tag, with the changelog since the tag before it. This only happens when `create-release` is `true`; existing releases, including drafts, are left untouched.
+If a run pushed the tag but failed before creating the GitHub Release, re-running it (or the next run with no new commits) creates the missing release for the latest tag, with the changelog since the tag before it. This only happens when `create-release` is `true`; existing releases, including drafts, are left untouched. With `rolling-draft`, such a run refreshes the draft instead.
 
 With `release-files`, a re-run also completes an interrupted upload: when the latest tag points at the commit being released and its release is still a draft, the files replace same-name assets and the release is published (unless `release-draft: true`). A published release is never changed, so the step fails instead. When the latest tag points at an older commit (only `[skip ci]` commits since), no files are uploaded, because they were not built from the tagged commit.
 

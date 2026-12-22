@@ -33,16 +33,20 @@ export function generateChangelog(
      * section, and the commits they came from are left out of every other section.
      */
     dependencyCommits?: CommitMessage[]
+    /** Keep only this many lines of the Dependencies section; its totals still count every update. */
+    dependencyLineLimit?: number
+    /** When above zero, a line before the compare link says this many entries were left out. */
+    omittedEntries?: number
   } = {}
 ): string {
   const { repositoryUrl, includeBody = false, compareUrl, otherSectionTitle, nonConventionalCommits = [] } = options
-  const { dependencyCommits = [] } = options
+  const { dependencyCommits = [], dependencyLineLimit, omittedEntries = 0 } = options
   const { updates, grouped } = groupDependencyUpdates(dependencyCommits)
   const groupedHashes = new Set(grouped.map(c => c.hash))
   const listed = commits.filter(c => !groupedHashes.has(c.hash))
   const otherNonConventional = otherSectionTitle ? nonConventionalCommits.filter(c => !groupedHashes.has(c.hash)) : []
 
-  if (listed.length === 0 && updates.length === 0 && otherNonConventional.length === 0 && !compareUrl) {
+  if (listed.length === 0 && updates.length === 0 && otherNonConventional.length === 0 && !compareUrl && !omittedEntries) {
     return ''
   }
 
@@ -99,8 +103,8 @@ export function generateChangelog(
     parts.push('')
   }
 
-  if (updates.length > 0) {
-    parts.push(formatDependencySection(updates))
+  if (updates.length > 0 && dependencyLineLimit !== 0) {
+    parts.push(formatDependencySection(updates, dependencyLineLimit))
   }
 
   if (otherSectionTitle) {
@@ -117,6 +121,10 @@ export function generateChangelog(
     }
   }
 
+  if (omittedEntries > 0) {
+    parts.push(`_${omittedEntries} ${omittedEntries === 1 ? 'entry' : 'entries'} left out to fit the release size limit._\n`)
+  }
+
   if (compareUrl) {
     parts.push(`**Full Changelog**: ${compareUrl}`)
   }
@@ -127,10 +135,10 @@ export function generateChangelog(
 /**
  * The collapsed Dependencies section: one line per package.
  */
-function formatDependencySection(updates: DependencyUpdate[]): string {
+function formatDependencySection(updates: DependencyUpdate[], lineLimit = updates.length): string {
   const total = updates.reduce((sum, update) => sum + update.count, 0)
   const summary = `${plural(total, 'update')} across ${plural(updates.length, 'package')}`
-  const lines = updates.map(({ name, from, to, count }) => `- ${name} ${from} → ${to}${count > 1 ? ` (${count} updates)` : ''}`)
+  const lines = updates.slice(0, lineLimit).map(({ name, from, to, count }) => `- ${name} ${from} → ${to}${count > 1 ? ` (${count} updates)` : ''}`)
 
   return ['### 📦 Dependencies\n', '<details>', `<summary>${summary}</summary>\n`, ...lines, '\n</details>\n'].join('\n')
 }

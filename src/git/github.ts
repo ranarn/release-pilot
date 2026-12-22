@@ -1,10 +1,10 @@
 /**
  * GitHub API operations.
  *
- * Handles creating, publishing and uploading assets to GitHub Releases via the Octokit client.
+ * Handles listing, creating, updating, publishing and uploading assets to GitHub Releases via the Octokit client.
  */
 
-import type { ReleaseInfo } from '../core/types.js'
+import type { ReleaseInfo, ReleaseSummary } from '../core/types.js'
 
 import { readFile } from 'node:fs/promises'
 import * as path from 'node:path'
@@ -46,6 +46,30 @@ export async function findRelease(options: { token: string; tag: string }): Prom
     if (release) return { id: release.id, draft: release.draft, htmlUrl: release.html_url, uploadUrl: release.upload_url }
   }
   return null
+}
+
+/**
+ * List every GitHub Release of the repository, drafts included.
+ */
+export async function listReleases(options: { token: string }): Promise<ReleaseSummary[]> {
+  const octokit = github.getOctokit(options.token)
+  const { owner, repo } = github.context.repo
+
+  const releases = await octokit.paginate(octokit.rest.repos.listReleases, { owner, repo, per_page: 100 })
+  return releases.map(r => ({ id: r.id, tag: r.tag_name, draft: r.draft, prerelease: r.prerelease, body: r.body ?? '' }))
+}
+
+/**
+ * Update the tag name, title and body of a release. `draft` is never sent, so a release
+ * published in the meantime stays published. Returns the URL of the release.
+ */
+export async function updateRelease(options: { token: string; id: number; tag: string; title: string; body: string }): Promise<string> {
+  const { token, id, tag, title, body } = options
+  const octokit = github.getOctokit(token)
+  const { owner, repo } = github.context.repo
+
+  const response = await octokit.rest.repos.updateRelease({ owner, repo, release_id: id, tag_name: tag, name: title, body })
+  return response.data.html_url
 }
 
 /**

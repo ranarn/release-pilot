@@ -594,10 +594,10 @@ var require_errors = __commonJS({
     };
     var kHTTPParserError = /* @__PURE__ */ Symbol.for("undici.error.UND_ERR_HTTP_PARSER");
     var HTTPParserError = class extends Error {
-      constructor(message, code, data) {
+      constructor(message, code2, data) {
         super(message);
         this.name = "HTTPParserError";
-        this.code = code ? `HPE_${code}` : void 0;
+        this.code = code2 ? `HPE_${code2}` : void 0;
         this.data = data ? data.toString() : void 0;
       }
       static [Symbol.hasInstance](instance) {
@@ -620,12 +620,12 @@ var require_errors = __commonJS({
     };
     var kRequestRetryError = /* @__PURE__ */ Symbol.for("undici.error.UND_ERR_REQ_RETRY");
     var RequestRetryError = class extends UndiciError {
-      constructor(message, code, { headers, data }) {
+      constructor(message, code2, { headers, data }) {
         super(message);
         this.name = "RequestRetryError";
         this.message = message || "Request retry error";
         this.code = "UND_ERR_REQ_RETRY";
-        this.statusCode = code;
+        this.statusCode = code2;
         this.data = data;
         this.headers = headers;
       }
@@ -636,12 +636,12 @@ var require_errors = __commonJS({
     };
     var kResponseError = /* @__PURE__ */ Symbol.for("undici.error.UND_ERR_RESPONSE");
     var ResponseError = class extends UndiciError {
-      constructor(message, code, { headers, data }) {
+      constructor(message, code2, { headers, data }) {
         super(message);
         this.name = "ResponseError";
         this.message = message || "Response error";
         this.code = "UND_ERR_RESPONSE";
-        this.statusCode = code;
+        this.statusCode = code2;
         this.data = data;
         this.headers = headers;
       }
@@ -851,8 +851,8 @@ var require_tree = __commonJS({
         if (index === void 0 || index >= key.length) {
           throw new TypeError("Unreachable");
         }
-        const code = this.code = key.charCodeAt(index);
-        if (code > 127) {
+        const code2 = this.code = key.charCodeAt(index);
+        if (code2 > 127) {
           throw new TypeError("key must be ascii string");
         }
         if (key.length !== ++index) {
@@ -873,11 +873,11 @@ var require_tree = __commonJS({
         let index = 0;
         let node = this;
         while (true) {
-          const code = key.charCodeAt(index);
-          if (code > 127) {
+          const code2 = key.charCodeAt(index);
+          if (code2 > 127) {
             throw new TypeError("key must be ascii string");
           }
-          if (node.code === code) {
+          if (node.code === code2) {
             if (length === ++index) {
               node.value = value;
               break;
@@ -887,7 +887,7 @@ var require_tree = __commonJS({
               node.middle = new _TstNode(key, value, index);
               break;
             }
-          } else if (node.code < code) {
+          } else if (node.code < code2) {
             if (node.left !== null) {
               node = node.left;
             } else {
@@ -911,19 +911,19 @@ var require_tree = __commonJS({
         let index = 0;
         let node = this;
         while (node !== null && index < keylength) {
-          let code = key[index];
-          if (code <= 90 && code >= 65) {
-            code |= 32;
+          let code2 = key[index];
+          if (code2 <= 90 && code2 >= 65) {
+            code2 |= 32;
           }
           while (node !== null) {
-            if (code === node.code) {
+            if (code2 === node.code) {
               if (keylength === ++index) {
                 return node;
               }
               node = node.middle;
               break;
             }
-            node = node.code < code ? node.left : node.right;
+            node = node.code < code2 ? node.left : node.right;
           }
         }
         return null;
@@ -1630,11 +1630,11 @@ var require_diagnostics = __commonJS({
         websocketDebuglog("connection opened %s%s", address, port ? `:${port}` : "");
       });
       diagnosticsChannel.channel("undici:websocket:close").subscribe((evt) => {
-        const { websocket, code, reason } = evt;
+        const { websocket, code: code2, reason } = evt;
         websocketDebuglog(
           "closed connection to %s - %s %s",
           websocket.url,
-          code,
+          code2,
           reason
         );
       });
@@ -4122,9 +4122,9 @@ var require_util2 = __commonJS({
     }
     function isValidEncodedURL(url) {
       for (let i = 0; i < url.length; ++i) {
-        const code = url.charCodeAt(i);
-        if (code > 126 || // Non-US-ASCII + DEL
-        code < 32) {
+        const code2 = url.charCodeAt(i);
+        if (code2 > 126 || // Non-US-ASCII + DEL
+        code2 < 32) {
           return false;
         }
       }
@@ -4715,8 +4715,8 @@ var require_util2 = __commonJS({
       }
       const rangeStart = collectASequenceOfCodePoints(
         (char) => {
-          const code = char.charCodeAt(0);
-          return code >= 48 && code <= 57;
+          const code2 = char.charCodeAt(0);
+          return code2 >= 48 && code2 <= 57;
         },
         data,
         position
@@ -4742,8 +4742,8 @@ var require_util2 = __commonJS({
       }
       const rangeEnd = collectASequenceOfCodePoints(
         (char) => {
-          const code = char.charCodeAt(0);
-          return code >= 48 && code <= 57;
+          const code2 = char.charCodeAt(0);
+          return code2 >= 48 && code2 <= 57;
         },
         data,
         position
@@ -7034,9 +7034,9 @@ var require_client_h2 = __commonJS({
       this[kSocket][kError] = err;
       this[kClient][kOnError](err);
     }
-    function onHttp2FrameError(type, code, id) {
+    function onHttp2FrameError(type, code2, id) {
       if (id === 0) {
-        const err = new InformationalError(`HTTP/2: "frameError" received - type ${type}, code ${code}`);
+        const err = new InformationalError(`HTTP/2: "frameError" received - type ${type}, code ${code2}`);
         this[kSocket][kError] = err;
         this[kClient][kOnError](err);
       }
@@ -7046,8 +7046,8 @@ var require_client_h2 = __commonJS({
       this.destroy(err);
       util.destroy(this[kSocket], err);
     }
-    function onHTTP2GoAway(code) {
-      const err = this[kError] || new SocketError(`HTTP/2: "GOAWAY" frame received with code ${code}`, util.getSocketInfo(this));
+    function onHTTP2GoAway(code2) {
+      const err = this[kError] || new SocketError(`HTTP/2: "GOAWAY" frame received with code ${code2}`, util.getSocketInfo(this));
       const client = this[kClient];
       client[kSocket] = null;
       client[kHTTPContext] = null;
@@ -7252,8 +7252,8 @@ var require_client_h2 = __commonJS({
       stream.once("error", function(err) {
         abort(err);
       });
-      stream.once("frameError", (type, code) => {
-        abort(new InformationalError(`HTTP/2: "frameError" received - type ${type}, code ${code}`));
+      stream.once("frameError", (type, code2) => {
+        abort(new InformationalError(`HTTP/2: "frameError" received - type ${type}, code ${code2}`));
       });
       return true;
       function writeBodyH2() {
@@ -9191,7 +9191,7 @@ var require_retry_handler = __commonJS({
         if (this.handler.onBodySent) return this.handler.onBodySent(chunk);
       }
       static [kRetryHandlerDefaultRetry](err, { state, opts }, cb) {
-        const { statusCode, code, headers } = err;
+        const { statusCode, code: code2, headers } = err;
         const { method, retryOptions } = opts;
         const {
           maxRetries,
@@ -9203,7 +9203,7 @@ var require_retry_handler = __commonJS({
           methods
         } = retryOptions;
         const { counter } = state;
-        if (code && code !== "UND_ERR_REQ_RETRY" && !errorCodes.includes(code)) {
+        if (code2 && code2 !== "UND_ERR_REQ_RETRY" && !errorCodes.includes(code2)) {
           cb(err);
           return;
         }
@@ -11946,8 +11946,8 @@ var require_headers = __commonJS({
     var util = __require("node:util");
     var kHeadersMap = /* @__PURE__ */ Symbol("headers map");
     var kHeadersSortedMap = /* @__PURE__ */ Symbol("headers map sorted");
-    function isHTTPWhiteSpaceCharCode(code) {
-      return code === 10 || code === 13 || code === 9 || code === 32;
+    function isHTTPWhiteSpaceCharCode(code2) {
+      return code2 === 10 || code2 === 13 || code2 === 9 || code2 === 32;
     }
     function headerValueNormalize(potentialValue) {
       let i = 0;
@@ -16102,8 +16102,8 @@ var require_util6 = __commonJS({
     "use strict";
     function isCTLExcludingHtab(value) {
       for (let i = 0; i < value.length; ++i) {
-        const code = value.charCodeAt(i);
-        if (code >= 0 && code <= 8 || code >= 10 && code <= 31 || code === 127) {
+        const code2 = value.charCodeAt(i);
+        if (code2 >= 0 && code2 <= 8 || code2 >= 10 && code2 <= 31 || code2 === 127) {
           return true;
         }
       }
@@ -16111,26 +16111,26 @@ var require_util6 = __commonJS({
     }
     function validateCookieName(name) {
       for (let i = 0; i < name.length; ++i) {
-        const code = name.charCodeAt(i);
-        if (code < 33 || // exclude CTLs (0-31), SP and HT
-        code > 126 || // exclude non-ascii and DEL
-        code === 34 || // "
-        code === 40 || // (
-        code === 41 || // )
-        code === 60 || // <
-        code === 62 || // >
-        code === 64 || // @
-        code === 44 || // ,
-        code === 59 || // ;
-        code === 58 || // :
-        code === 92 || // \
-        code === 47 || // /
-        code === 91 || // [
-        code === 93 || // ]
-        code === 63 || // ?
-        code === 61 || // =
-        code === 123 || // {
-        code === 125) {
+        const code2 = name.charCodeAt(i);
+        if (code2 < 33 || // exclude CTLs (0-31), SP and HT
+        code2 > 126 || // exclude non-ascii and DEL
+        code2 === 34 || // "
+        code2 === 40 || // (
+        code2 === 41 || // )
+        code2 === 60 || // <
+        code2 === 62 || // >
+        code2 === 64 || // @
+        code2 === 44 || // ,
+        code2 === 59 || // ;
+        code2 === 58 || // :
+        code2 === 92 || // \
+        code2 === 47 || // /
+        code2 === 91 || // [
+        code2 === 93 || // ]
+        code2 === 63 || // ?
+        code2 === 61 || // =
+        code2 === 123 || // {
+        code2 === 125) {
           throw new Error("Invalid cookie name");
         }
       }
@@ -16146,31 +16146,31 @@ var require_util6 = __commonJS({
         ++i;
       }
       while (i < len) {
-        const code = value.charCodeAt(i++);
-        if (code < 33 || // exclude CTLs (0-31)
-        code > 126 || // non-ascii and DEL (127)
-        code === 34 || // "
-        code === 44 || // ,
-        code === 59 || // ;
-        code === 92) {
+        const code2 = value.charCodeAt(i++);
+        if (code2 < 33 || // exclude CTLs (0-31)
+        code2 > 126 || // non-ascii and DEL (127)
+        code2 === 34 || // "
+        code2 === 44 || // ,
+        code2 === 59 || // ;
+        code2 === 92) {
           throw new Error("Invalid cookie value");
         }
       }
     }
     function validateCookiePath(path12) {
       for (let i = 0; i < path12.length; ++i) {
-        const code = path12.charCodeAt(i);
-        if (code < 32 || // exclude CTLs (0-31)
-        code > 126 || // exclude DEL and non-ascii
-        code === 59) {
+        const code2 = path12.charCodeAt(i);
+        if (code2 < 32 || // exclude CTLs (0-31)
+        code2 > 126 || // exclude DEL and non-ascii
+        code2 === 59) {
           throw new Error("Invalid cookie path");
         }
       }
     }
-    function isLetterOrDigit(code) {
-      return code >= 48 && code <= 57 || // 0-9
-      code >= 65 && code <= 90 || // A-Z
-      code >= 97 && code <= 122;
+    function isLetterOrDigit(code2) {
+      return code2 >= 48 && code2 <= 57 || // 0-9
+      code2 >= 65 && code2 <= 90 || // A-Z
+      code2 >= 97 && code2 <= 122;
     }
     function validateCookieDomain(domain) {
       if (domain === " ") {
@@ -16181,8 +16181,8 @@ var require_util6 = __commonJS({
       }
       let labelLength = 0;
       for (let i = 0; i < domain.length; ++i) {
-        const code = domain.charCodeAt(i);
-        if (code === 46) {
+        const code2 = domain.charCodeAt(i);
+        if (code2 === 46) {
           if (labelLength === 0) {
             throw new Error("Invalid cookie domain");
           }
@@ -16192,10 +16192,10 @@ var require_util6 = __commonJS({
           labelLength = 0;
           continue;
         }
-        if (labelLength === 0 && !isLetterOrDigit(code)) {
+        if (labelLength === 0 && !isLetterOrDigit(code2)) {
           throw new Error("Invalid cookie domain");
         }
-        if (!isLetterOrDigit(code) && code !== 45) {
+        if (!isLetterOrDigit(code2) && code2 !== 45) {
           throw new Error("Invalid cookie domain");
         }
         if (++labelLength > 63) {
@@ -16969,37 +16969,37 @@ var require_util7 = __commonJS({
         return false;
       }
       for (let i = 0; i < protocol.length; ++i) {
-        const code = protocol.charCodeAt(i);
-        if (code < 33 || // CTL, contains SP (0x20) and HT (0x09)
-        code > 126 || code === 34 || // "
-        code === 40 || // (
-        code === 41 || // )
-        code === 44 || // ,
-        code === 47 || // /
-        code === 58 || // :
-        code === 59 || // ;
-        code === 60 || // <
-        code === 61 || // =
-        code === 62 || // >
-        code === 63 || // ?
-        code === 64 || // @
-        code === 91 || // [
-        code === 92 || // \
-        code === 93 || // ]
-        code === 123 || // {
-        code === 125) {
+        const code2 = protocol.charCodeAt(i);
+        if (code2 < 33 || // CTL, contains SP (0x20) and HT (0x09)
+        code2 > 126 || code2 === 34 || // "
+        code2 === 40 || // (
+        code2 === 41 || // )
+        code2 === 44 || // ,
+        code2 === 47 || // /
+        code2 === 58 || // :
+        code2 === 59 || // ;
+        code2 === 60 || // <
+        code2 === 61 || // =
+        code2 === 62 || // >
+        code2 === 63 || // ?
+        code2 === 64 || // @
+        code2 === 91 || // [
+        code2 === 92 || // \
+        code2 === 93 || // ]
+        code2 === 123 || // {
+        code2 === 125) {
           return false;
         }
       }
       return true;
     }
-    function isValidStatusCode(code) {
-      if (code >= 1e3 && code < 1015) {
-        return code !== 1004 && // reserved
-        code !== 1005 && // "MUST NOT be set as a status code"
-        code !== 1006;
+    function isValidStatusCode(code2) {
+      if (code2 >= 1e3 && code2 < 1015) {
+        return code2 !== 1004 && // reserved
+        code2 !== 1005 && // "MUST NOT be set as a status code"
+        code2 !== 1006;
       }
-      return code >= 3e3 && code <= 4999;
+      return code2 >= 3e3 && code2 <= 4999;
     }
     function failWebsocketConnection(ws, reason) {
       const { [kController]: controller, [kResponse]: response } = ws;
@@ -17268,7 +17268,7 @@ var require_connection = __commonJS({
       });
       return controller;
     }
-    function closeWebSocketConnection(ws, code, reason, reasonByteLength) {
+    function closeWebSocketConnection(ws, code2, reason, reasonByteLength) {
       if (isClosing(ws) || isClosed(ws)) {
       } else if (!isEstablished(ws)) {
         failWebsocketConnection(ws, "Connection was closed before it was established.");
@@ -17276,12 +17276,12 @@ var require_connection = __commonJS({
       } else if (ws[kSentClose] === sentCloseFrameState.NOT_SENT) {
         ws[kSentClose] = sentCloseFrameState.PROCESSING;
         const frame = new WebsocketFrameSend();
-        if (code !== void 0 && reason === void 0) {
+        if (code2 !== void 0 && reason === void 0) {
           frame.frameData = Buffer.allocUnsafe(2);
-          frame.frameData.writeUInt16BE(code, 0);
-        } else if (code !== void 0 && reason !== void 0) {
+          frame.frameData.writeUInt16BE(code2, 0);
+        } else if (code2 !== void 0 && reason !== void 0) {
           frame.frameData = Buffer.allocUnsafe(2 + reasonByteLength);
-          frame.frameData.writeUInt16BE(code, 0);
+          frame.frameData.writeUInt16BE(code2, 0);
           frame.frameData.write(reason, 2, "utf-8");
         } else {
           frame.frameData = emptyBuffer;
@@ -17306,25 +17306,25 @@ var require_connection = __commonJS({
       response.socket.off("close", onSocketClose);
       response.socket.off("error", onSocketError);
       const wasClean = ws[kSentClose] === sentCloseFrameState.SENT && ws[kReceivedClose];
-      let code = 1005;
+      let code2 = 1005;
       let reason = "";
       const result = ws[kByteParser].closingInfo;
       if (result && !result.error) {
-        code = result.code ?? 1005;
+        code2 = result.code ?? 1005;
         reason = result.reason;
       } else if (!ws[kReceivedClose]) {
-        code = 1006;
+        code2 = 1006;
       }
       ws[kReadyState] = states.CLOSED;
       fireEvent("close", ws, (type, init) => new CloseEvent(type, init), {
         wasClean,
-        code,
+        code: code2,
         reason
       });
       if (channels.close.hasSubscribers) {
         channels.close.publish({
           websocket: ws,
-          code,
+          code: code2,
           reason
         });
       }
@@ -17449,8 +17449,8 @@ var require_receiver = __commonJS({
     var { closeWebSocketConnection } = require_connection();
     var { PerMessageDeflate } = require_permessage_deflate();
     var { MessageSizeExceededError } = require_errors();
-    function failWebsocketConnectionWithCode(ws, code, reason) {
-      closeWebSocketConnection(ws, code, reason, Buffer.byteLength(reason));
+    function failWebsocketConnectionWithCode(ws, code2, reason) {
+      closeWebSocketConnection(ws, code2, reason, Buffer.byteLength(reason));
       failWebsocketConnection(ws, reason);
     }
     var ByteParser = class extends Writable {
@@ -17637,8 +17637,8 @@ var require_receiver = __commonJS({
                   this.#info.fin,
                   (error2, data) => {
                     if (error2) {
-                      const code = error2 instanceof MessageSizeExceededError ? 1009 : 1007;
-                      failWebsocketConnectionWithCode(this.ws, code, error2.message);
+                      const code2 = error2 instanceof MessageSizeExceededError ? 1009 : 1007;
+                      failWebsocketConnectionWithCode(this.ws, code2, error2.message);
                       return;
                     }
                     if (!this.writeFragments(data)) {
@@ -17724,11 +17724,11 @@ var require_receiver = __commonJS({
       }
       parseCloseBody(data) {
         assert4(data.length !== 1);
-        let code;
+        let code2;
         if (data.length >= 2) {
-          code = data.readUInt16BE(0);
+          code2 = data.readUInt16BE(0);
         }
-        if (code !== void 0 && !isValidStatusCode(code)) {
+        if (code2 !== void 0 && !isValidStatusCode(code2)) {
           return { code: 1002, reason: "Invalid status code", error: true };
         }
         let reason = data.subarray(2);
@@ -17740,7 +17740,7 @@ var require_receiver = __commonJS({
         } catch {
           return { code: 1007, reason: "Invalid UTF-8", error: true };
         }
-        return { code, reason, error: false };
+        return { code: code2, reason, error: false };
       }
       /**
        * Parses control frames.
@@ -17755,8 +17755,8 @@ var require_receiver = __commonJS({
           }
           this.#info.closeInfo = this.parseCloseBody(body);
           if (this.#info.closeInfo.error) {
-            const { code, reason } = this.#info.closeInfo;
-            closeWebSocketConnection(this.ws, code, reason, reason.length);
+            const { code: code2, reason } = this.#info.closeInfo;
+            closeWebSocketConnection(this.ws, code2, reason, reason.length);
             failWebsocketConnection(this.ws, reason);
             return false;
           }
@@ -17994,17 +17994,17 @@ var require_websocket = __commonJS({
        * @param {number|undefined} code
        * @param {string|undefined} reason
        */
-      close(code = void 0, reason = void 0) {
+      close(code2 = void 0, reason = void 0) {
         webidl.brandCheck(this, _WebSocket);
         const prefix = "WebSocket.close";
-        if (code !== void 0) {
-          code = webidl.converters["unsigned short"](code, prefix, "code", { clamp: true });
+        if (code2 !== void 0) {
+          code2 = webidl.converters["unsigned short"](code2, prefix, "code", { clamp: true });
         }
         if (reason !== void 0) {
           reason = webidl.converters.USVString(reason, prefix, "reason");
         }
-        if (code !== void 0) {
-          if (code !== 1e3 && (code < 3e3 || code > 4999)) {
+        if (code2 !== void 0) {
+          if (code2 !== 1e3 && (code2 < 3e3 || code2 > 4999)) {
             throw new DOMException("invalid code", "InvalidAccessError");
           }
         }
@@ -18018,7 +18018,7 @@ var require_websocket = __commonJS({
             );
           }
         }
-        closeWebSocketConnection(this, code, reason, reasonByteLength);
+        closeWebSocketConnection(this, code2, reason, reasonByteLength);
       }
       /**
        * @see https://websockets.spec.whatwg.org/#dom-websocket-send
@@ -18264,15 +18264,15 @@ var require_websocket = __commonJS({
     }
     function onParserError(err) {
       let message;
-      let code;
+      let code2;
       if (err instanceof CloseEvent) {
         message = err.reason;
-        code = err.code;
+        code2 = err.code;
       } else {
         message = err.message;
       }
       fireEvent("error", this, () => new ErrorEvent("error", { error: err, message }));
-      closeWebSocketConnection(this, code);
+      closeWebSocketConnection(this, code2);
     }
     module.exports = {
       WebSocket
@@ -19365,13 +19365,13 @@ var require_semver = __commonJS({
     var { safeRe: re, t } = require_re();
     var parseOptions = require_parse_options();
     var { compareIdentifiers } = require_identifiers();
-    var isPrereleaseIdentifier = (prerelease2, identifier) => {
+    var isPrereleaseIdentifier = (prerelease3, identifier) => {
       const identifiers = identifier.split(".");
-      if (identifiers.length > prerelease2.length) {
+      if (identifiers.length > prerelease3.length) {
         return false;
       }
       for (let i = 0; i < identifiers.length; i++) {
-        if (compareIdentifiers(prerelease2[i], identifiers[i]) !== 0) {
+        if (compareIdentifiers(prerelease3[i], identifiers[i]) !== 0) {
           return false;
         }
       }
@@ -19619,17 +19619,17 @@ var require_semver = __commonJS({
               }
             }
             if (identifier) {
-              let prerelease2 = [identifier, base];
+              let prerelease3 = [identifier, base];
               if (identifierBase === false) {
-                prerelease2 = [identifier];
+                prerelease3 = [identifier];
               }
               if (isPrereleaseIdentifier(this.prerelease, identifier)) {
                 const prereleaseBase = this.prerelease[identifier.split(".").length];
                 if (isNaN(prereleaseBase)) {
-                  this.prerelease = prerelease2;
+                  this.prerelease = prerelease3;
                 }
               } else {
-                this.prerelease = prerelease2;
+                this.prerelease = prerelease3;
               }
             }
             break;
@@ -19675,11 +19675,11 @@ var require_valid = __commonJS({
   "node_modules/.pnpm/semver@7.8.6/node_modules/semver/functions/valid.js"(exports, module) {
     "use strict";
     var parse5 = require_parse2();
-    var valid4 = (version, options) => {
+    var valid5 = (version, options) => {
       const v = parse5(version, options);
       return v ? v.version : null;
     };
-    module.exports = valid4;
+    module.exports = valid5;
   }
 });
 
@@ -19799,11 +19799,11 @@ var require_prerelease = __commonJS({
   "node_modules/.pnpm/semver@7.8.6/node_modules/semver/functions/prerelease.js"(exports, module) {
     "use strict";
     var parse5 = require_parse2();
-    var prerelease2 = (version, options) => {
+    var prerelease3 = (version, options) => {
       const parsed = parse5(version, options);
       return parsed && parsed.prerelease.length ? parsed.prerelease : null;
     };
-    module.exports = prerelease2;
+    module.exports = prerelease3;
   }
 });
 
@@ -20019,9 +20019,9 @@ var require_coerce = __commonJS({
       const major = match3[2];
       const minor = match3[3] || "0";
       const patch = match3[4] || "0";
-      const prerelease2 = options.includePrerelease && match3[5] ? `-${match3[5]}` : "";
+      const prerelease3 = options.includePrerelease && match3[5] ? `-${match3[5]}` : "";
       const build = options.includePrerelease && match3[6] ? `+${match3[6]}` : "";
-      return parse5(`${major}.${minor}.${patch}${prerelease2}${build}`, options);
+      return parse5(`${major}.${minor}.${patch}${prerelease3}${build}`, options);
     };
     module.exports = coerce;
   }
@@ -21279,14 +21279,14 @@ var require_semver2 = __commonJS({
     var SemVer = require_semver();
     var identifiers = require_identifiers();
     var parse5 = require_parse2();
-    var valid4 = require_valid();
+    var valid5 = require_valid();
     var clean = require_clean();
     var inc2 = require_inc();
     var diff = require_diff();
     var major = require_major();
     var minor = require_minor();
     var patch = require_patch();
-    var prerelease2 = require_prerelease();
+    var prerelease3 = require_prerelease();
     var compare = require_compare();
     var rcompare2 = require_rcompare();
     var compareLoose = require_compare_loose();
@@ -21318,14 +21318,14 @@ var require_semver2 = __commonJS({
     var subset = require_subset();
     module.exports = {
       parse: parse5,
-      valid: valid4,
+      valid: valid5,
       clean,
       inc: inc2,
       diff,
       major,
       minor,
       patch,
-      prerelease: prerelease2,
+      prerelease: prerelease3,
       compare,
       rcompare: rcompare2,
       compareLoose,
@@ -22451,9 +22451,9 @@ var Summary = class {
    *
    * @returns {Summary} summary instance
    */
-  addCodeBlock(code, lang) {
+  addCodeBlock(code2, lang) {
     const attrs = Object.assign({}, lang && { lang });
-    const element = this.wrap("pre", this.wrap("code", code), attrs);
+    const element = this.wrap("pre", this.wrap("code", code2), attrs);
     return this.addRaw(element).addEOL();
   }
   /**
@@ -23114,14 +23114,14 @@ var ToolRunner = class extends events.EventEmitter {
           state.processClosed = true;
           state.CheckComplete();
         });
-        cp.on("exit", (code) => {
-          state.processExitCode = code;
+        cp.on("exit", (code2) => {
+          state.processExitCode = code2;
           state.processExited = true;
-          this._debug(`Exit code ${code} received from tool '${this.toolPath}'`);
+          this._debug(`Exit code ${code2} received from tool '${this.toolPath}'`);
           state.CheckComplete();
         });
-        cp.on("close", (code) => {
-          state.processExitCode = code;
+        cp.on("close", (code2) => {
+          state.processExitCode = code2;
           state.processExited = true;
           state.processClosed = true;
           this._debug(`STDIO streams have closed for tool '${this.toolPath}'`);
@@ -25928,22 +25928,25 @@ function create(patterns, options) {
 }
 
 // src/core/action.ts
-var semver3 = __toESM(require_semver2(), 1);
+var semver4 = __toESM(require_semver2(), 1);
 
 // src/git/git.ts
+function collectStdout() {
+  const chunks = [];
+  return {
+    listeners: { stdout: (data) => chunks.push(data) },
+    text: () => Buffer.concat(chunks).toString()
+  };
+}
 async function getCommitsBetween(from, to) {
   const range2 = from ? `${from}..${to}` : to;
   const format = "%H%x00%B%x01";
-  let output = "";
+  const stdout = collectStdout();
   await exec("git", ["log", `--format=${format}`, range2], {
     silent: true,
-    listeners: {
-      stdout: (data) => {
-        output += data.toString();
-      }
-    }
+    listeners: stdout.listeners
   });
-  return output.split("").map((entry) => entry.trim()).filter(Boolean).map((entry) => {
+  return stdout.text().split("").map((entry) => entry.trim()).filter(Boolean).map((entry) => {
     const separatorIdx = entry.indexOf("\0");
     const hash = entry.slice(0, separatorIdx);
     const message = entry.slice(separatorIdx + 1).trim();
@@ -25951,22 +25954,18 @@ async function getCommitsBetween(from, to) {
   });
 }
 async function listTags(prefix) {
-  let output = "";
+  const stdout = collectStdout();
   const exitCode = await exec("git", ["tag", "--list", "--sort=-version:refname", "--format=%(refname:short)	%(*objectname)	%(objectname)", `${prefix}*`], {
     silent: true,
     ignoreReturnCode: true,
-    listeners: {
-      stdout: (data) => {
-        output += data.toString();
-      }
-    }
+    listeners: stdout.listeners
   });
   if (exitCode !== 0) {
     warning("git tag --list exited with a non-zero exit code; treating tag list as empty.");
     return [];
   }
   const tags = [];
-  for (const line of output.split("\n")) {
+  for (const line of stdout.text().split("\n")) {
     const trimmed = line.trim();
     if (!trimmed) continue;
     const parts = trimmed.split("	");
@@ -25987,7 +25986,7 @@ async function createLightweightTag(tag, sha) {
   await exec("git", ["push", "origin", tag]);
 }
 async function createAnnotatedTag(tag, sha, message) {
-  await exec("git", ["tag", "-a", tag, sha, "-m", message]);
+  await exec("git", ["tag", "-a", tag, sha, "-F", "-"], { input: Buffer.from(message) });
   await exec("git", ["push", "origin", tag]);
 }
 async function forceUpdateTag(tag, sha) {
@@ -25995,17 +25994,13 @@ async function forceUpdateTag(tag, sha) {
   await exec("git", ["push", "origin", tag, "--force"]);
 }
 async function isShallowClone() {
-  let output = "";
+  const stdout = collectStdout();
   await exec("git", ["rev-parse", "--is-shallow-repository"], {
     silent: true,
     ignoreReturnCode: true,
-    listeners: {
-      stdout: (data) => {
-        output += data.toString();
-      }
-    }
+    listeners: stdout.listeners
   });
-  return output.trim() === "true";
+  return stdout.text().trim() === "true";
 }
 function getBranchFromRef(ref) {
   return ref.replace("refs/heads/", "");
@@ -26589,20 +26584,20 @@ CHAR_MAP[HTAB] |= OWS;
 CHAR_MAP[SP] |= OWS;
 CHAR_MAP[SEMI] |= SEMI_FLAG;
 CHAR_MAP[COMMA] |= COMMA_FLAG;
-for (let code = 128; code <= 255; code++) {
-  CHAR_MAP[code] |= LOWER_CASE;
+for (let code2 = 128; code2 <= 255; code2++) {
+  CHAR_MAP[code2] |= LOWER_CASE;
 }
 for (const char of "!#$%&'*+-.^_`|~") {
   CHAR_MAP[char.charCodeAt(0)] |= TOKEN_FLAG;
 }
-for (let code = 48; code <= 57; code++) {
-  CHAR_MAP[code] |= TOKEN_FLAG;
+for (let code2 = 48; code2 <= 57; code2++) {
+  CHAR_MAP[code2] |= TOKEN_FLAG;
 }
-for (let code = 65; code <= 90; code++) {
-  CHAR_MAP[code] |= LOWER_CASE | TOKEN_FLAG;
+for (let code2 = 65; code2 <= 90; code2++) {
+  CHAR_MAP[code2] |= LOWER_CASE | TOKEN_FLAG;
 }
-for (let code = 97; code <= 122; code++) {
-  CHAR_MAP[code] |= TOKEN_FLAG;
+for (let code2 = 97; code2 <= 122; code2++) {
+  CHAR_MAP[code2] |= TOKEN_FLAG;
 }
 var NullObject = /* @__PURE__ */ (() => {
   const C = function() {
@@ -26622,8 +26617,8 @@ function parse2(header, options) {
   let whitespace = -1;
   let stop = options?.parameters === false ? COMMA_FLAG : 0;
   while (index < len) {
-    const code = header.charCodeAt(index);
-    const flags = CHAR_MAP[code];
+    const code2 = header.charCodeAt(index);
+    const flags = CHAR_MAP[code2];
     if ((flags & stopFlags) !== 0) {
       stop |= flags & COMMA_FLAG;
       break;
@@ -26634,7 +26629,7 @@ function parse2(header, options) {
     } else {
       whitespace = -1;
     }
-    typeFlags |= code & NON_ASCII | flags;
+    typeFlags |= code2 & NON_ASCII | flags;
     index++;
   }
   const valueEnd = whitespace === -1 ? index : whitespace;
@@ -26656,14 +26651,14 @@ function parseParameters(header, type, index, len, stopFlags) {
     let keyFlags = 0;
     let keyWhitespace = -1;
     while (index < len) {
-      const code = header.charCodeAt(index);
-      const flags = CHAR_MAP[code];
+      const code2 = header.charCodeAt(index);
+      const flags = CHAR_MAP[code2];
       if ((flags & stopFlags) !== 0) {
         if ((flags & COMMA_FLAG) !== 0)
           break parameter;
         continue parameter;
       }
-      if (code === EQ) {
+      if (code2 === EQ) {
         const keyEnd = keyWhitespace === -1 ? index : keyWhitespace;
         const value = header.slice(keyStart, keyEnd);
         const key = (keyFlags & CASE_FLAGS) === 0 ? value : value.toLowerCase();
@@ -26675,16 +26670,16 @@ function parseParameters(header, type, index, len, stopFlags) {
           const quotedStart = ++index;
           let escaped = false;
           while (index < len) {
-            const code2 = header.charCodeAt(index);
-            if (code2 === DQUOTE) {
+            const code3 = header.charCodeAt(index);
+            if (code3 === DQUOTE) {
               if (parameters[key] === void 0) {
                 parameters[key] = escaped ? unescapeQuotedPairs(header, quotedStart, index) : header.slice(quotedStart, index);
               }
               index++;
               let stop2 = 0;
               while (index < len) {
-                const code3 = header.charCodeAt(index);
-                const flags2 = CHAR_MAP[code3];
+                const code4 = header.charCodeAt(index);
+                const flags2 = CHAR_MAP[code4];
                 if ((flags2 & stopFlags) !== 0) {
                   stop2 = flags2 & COMMA_FLAG;
                   break;
@@ -26695,7 +26690,7 @@ function parseParameters(header, type, index, len, stopFlags) {
                 break parameter;
               continue parameter;
             }
-            if (code2 === BSLASH && index + 1 < len) {
+            if (code3 === BSLASH && index + 1 < len) {
               escaped = true;
               index += 2;
               continue;
@@ -26708,8 +26703,8 @@ function parseParameters(header, type, index, len, stopFlags) {
         let stop = 0;
         let valueWhitespace = -1;
         while (index < len) {
-          const code2 = header.charCodeAt(index);
-          const flags2 = CHAR_MAP[code2];
+          const code3 = header.charCodeAt(index);
+          const flags2 = CHAR_MAP[code3];
           if ((flags2 & stopFlags) !== 0) {
             stop = flags2 & COMMA_FLAG;
             break;
@@ -26736,7 +26731,7 @@ function parseParameters(header, type, index, len, stopFlags) {
       } else {
         keyWhitespace = -1;
       }
-      keyFlags |= code & NON_ASCII | flags;
+      keyFlags |= code2 & NON_ASCII | flags;
       index++;
     }
   }
@@ -30185,7 +30180,7 @@ function getOctokit(token, options, ...additionalPlugins) {
 
 // src/git/github.ts
 async function createRelease(options) {
-  const { token, tag, title, body, draft, prerelease: prerelease2 } = options;
+  const { token, tag, title, body, draft, prerelease: prerelease3 } = options;
   const octokit = getOctokit(token);
   const { owner, repo } = context2.repo;
   const response = await octokit.rest.repos.createRelease({
@@ -30195,7 +30190,7 @@ async function createRelease(options) {
     name: title,
     body,
     draft,
-    prerelease: prerelease2,
+    prerelease: prerelease3,
     generate_release_notes: false
   });
   return { id: response.data.id, draft: response.data.draft, htmlUrl: response.data.html_url, uploadUrl: response.data.upload_url };
@@ -30209,6 +30204,19 @@ async function findRelease(options) {
     if (release) return { id: release.id, draft: release.draft, htmlUrl: release.html_url, uploadUrl: release.upload_url };
   }
   return null;
+}
+async function listReleases(options) {
+  const octokit = getOctokit(options.token);
+  const { owner, repo } = context2.repo;
+  const releases = await octokit.paginate(octokit.rest.repos.listReleases, { owner, repo, per_page: 100 });
+  return releases.map((r) => ({ id: r.id, tag: r.tag_name, draft: r.draft, prerelease: r.prerelease, body: r.body ?? "" }));
+}
+async function updateRelease(options) {
+  const { token, id, tag, title, body } = options;
+  const octokit = getOctokit(token);
+  const { owner, repo } = context2.repo;
+  const response = await octokit.rest.repos.updateRelease({ owner, repo, release_id: id, tag_name: tag, name: title, body });
+  return response.data.html_url;
 }
 async function uploadReleaseAssets(options) {
   const { token, release, files, replace } = options;
@@ -30394,12 +30402,12 @@ function packageChanges(message) {
 // src/release/changelog.ts
 function generateChangelog(commits, rules, options = {}) {
   const { repositoryUrl, includeBody = false, compareUrl, otherSectionTitle, nonConventionalCommits = [] } = options;
-  const { dependencyCommits = [] } = options;
+  const { dependencyCommits = [], dependencyLineLimit, omittedEntries = 0 } = options;
   const { updates, grouped } = groupDependencyUpdates(dependencyCommits);
   const groupedHashes = new Set(grouped.map((c) => c.hash));
   const listed = commits.filter((c) => !groupedHashes.has(c.hash));
   const otherNonConventional = otherSectionTitle ? nonConventionalCommits.filter((c) => !groupedHashes.has(c.hash)) : [];
-  if (listed.length === 0 && updates.length === 0 && otherNonConventional.length === 0 && !compareUrl) {
+  if (listed.length === 0 && updates.length === 0 && otherNonConventional.length === 0 && !compareUrl && !omittedEntries) {
     return "";
   }
   const sectionMap = /* @__PURE__ */ new Map();
@@ -30439,8 +30447,8 @@ function generateChangelog(commits, rules, options = {}) {
     }
     parts.push("");
   }
-  if (updates.length > 0) {
-    parts.push(formatDependencySection(updates));
+  if (updates.length > 0 && dependencyLineLimit !== 0) {
+    parts.push(formatDependencySection(updates, dependencyLineLimit));
   }
   if (otherSectionTitle) {
     const unmapped = listed.filter((c) => !c.breaking && !sectionMap.has(c.type));
@@ -30456,15 +30464,19 @@ function generateChangelog(commits, rules, options = {}) {
       parts.push("");
     }
   }
+  if (omittedEntries > 0) {
+    parts.push(`_${omittedEntries} ${omittedEntries === 1 ? "entry" : "entries"} left out to fit the release size limit._
+`);
+  }
   if (compareUrl) {
     parts.push(`**Full Changelog**: ${compareUrl}`);
   }
   return parts.join("\n").trim();
 }
-function formatDependencySection(updates) {
+function formatDependencySection(updates, lineLimit = updates.length) {
   const total = updates.reduce((sum, update) => sum + update.count, 0);
   const summary2 = `${plural(total, "update")} across ${plural(updates.length, "package")}`;
-  const lines = updates.map(({ name, from, to, count }) => `- ${name} ${from} \u2192 ${to}${count > 1 ? ` (${count} updates)` : ""}`);
+  const lines = updates.slice(0, lineLimit).map(({ name, from, to, count }) => `- ${name} ${from} \u2192 ${to}${count > 1 ? ` (${count} updates)` : ""}`);
   return ["### \u{1F4E6} Dependencies\n", "<details>", `<summary>${summary2}</summary>
 `, ...lines, "\n</details>\n"].join("\n");
 }
@@ -30507,6 +30519,80 @@ function groupCommits(commits, sectionMap) {
   return orderedSections;
 }
 
+// src/release/draft.ts
+var semver2 = __toESM(require_semver2(), 1);
+
+// src/release/tags.ts
+var semver = __toESM(require_semver2(), 1);
+function findLatestTag(tags) {
+  const valid5 = tags.filter((t) => semver.valid(t.version));
+  if (valid5.length === 0) return null;
+  valid5.sort((a, b) => semver.rcompare(a.version, b.version));
+  return valid5[0] ?? null;
+}
+function findPreviousTag(tags, current) {
+  return findLatestTag(tags.filter((t) => semver.valid(t.version) && semver.lt(t.version, current.version)));
+}
+function findTagOnCommit(tags, sha) {
+  const commit = sha.toLowerCase();
+  return findLatestTag(tags.filter((t) => t.sha.toLowerCase() === commit));
+}
+
+// src/release/draft.ts
+var ROLLING_DRAFT_MARKER = "<!-- release-pilot:rolling-draft -->";
+var MAX_RELEASE_BODY_LENGTH = 125e3;
+function findStableTag(tags) {
+  return findLatestTag(tags.filter((t) => isSemver(t.version) && semver2.prerelease(t.version) === null));
+}
+function findBaselineTag(tags, releases) {
+  const published = new Set(releases.filter((r) => !r.draft && !r.prerelease).map((r) => r.tag));
+  return findStableTag(tags.filter((t) => published.has(t.name)));
+}
+function findRollingDrafts(releases, prefix) {
+  return releases.filter((r) => r.draft && hasMarkerLine(r.body) && r.tag.startsWith(prefix) && isSemver(r.tag.slice(prefix.length))).sort((a, b) => b.id - a.id);
+}
+function buildDraftBody(commits, rules, options) {
+  const { groupDependencies, maxLength = MAX_RELEASE_BODY_LENGTH, ...changelogOptions } = options;
+  const dependencyCommits = groupDependencies ? commits : [];
+  const { updates, grouped } = groupDependencyUpdates(dependencyCommits);
+  const groupedHashes = new Set(grouped.map((c) => c.hash));
+  const conventional = parseCommits(commits);
+  const nonConventional = listNonConventionalCommits(commits);
+  const listedHashes = new Set([...conventional, ...nonConventional].map((c) => c.hash));
+  const oldestFirst = commits.map((c) => c.hash).filter((hash) => listedHashes.has(hash) && !groupedHashes.has(hash)).reverse();
+  const render = (omitted) => {
+    const dropped = new Set(oldestFirst.slice(0, Math.max(0, omitted - updates.length)));
+    const changelog = generateChangelog(
+      conventional.filter((c) => !dropped.has(c.hash)),
+      rules,
+      {
+        ...changelogOptions,
+        nonConventionalCommits: nonConventional.filter((c) => !dropped.has(c.hash)),
+        dependencyCommits,
+        dependencyLineLimit: Math.max(0, updates.length - omitted),
+        omittedEntries: omitted
+      }
+    );
+    return { changelog, body: [changelog, ROLLING_DRAFT_MARKER].filter(Boolean).join("\n\n") };
+  };
+  const full = render(0);
+  if (full.body.length <= maxLength) return full;
+  let low = 1;
+  let high = updates.length + oldestFirst.length;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (render(middle).body.length <= maxLength) high = middle;
+    else low = middle + 1;
+  }
+  return render(low);
+}
+function hasMarkerLine(body) {
+  return body.split("\n").some((line) => line.trimEnd() === ROLLING_DRAFT_MARKER);
+}
+function isSemver(version) {
+  return /^\d/.test(version) && semver2.valid(version) !== null;
+}
+
 // src/release/files.ts
 import * as path10 from "node:path";
 function parseReleaseFiles(input) {
@@ -30536,6 +30622,14 @@ function selectReleaseFiles(matches) {
     }
   }
   return [...byName.values()];
+}
+
+// src/release/log.ts
+import { randomUUID as randomUUID2 } from "node:crypto";
+function withCommandsStopped(text, token = randomUUID2()) {
+  return `::stop-commands::${token}
+${text}
+::${token}::`;
 }
 
 // src/release/rules.ts
@@ -30608,6 +30702,33 @@ function higherBump(a, b) {
 }
 
 // src/release/summary.ts
+function escapeHtml(text) {
+  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+}
+function code(text) {
+  return `<code>${escapeHtml(text)}</code>`;
+}
+function link(text, url) {
+  return `<a href="${escapeHtml(url)}">${text}</a>`;
+}
+async function writeDraftSummary(draft) {
+  const { tag, baselineTag, changelog, releaseUrl } = draft;
+  summary.addRaw(releaseUrl ? "# \u2708\uFE0F Release Pilot \u2014 Draft Release\n\n" : "# \u2708\uFE0F Release Pilot \u2014 Dry Run\n\n");
+  summary.addTable([
+    [
+      { data: "Item", header: true },
+      { data: "Value", header: true }
+    ],
+    ["\u{1F3F7}\uFE0F Draft Tag", code(tag)],
+    ["\u23EE\uFE0F Published Baseline", baselineTag ? code(baselineTag) : "None"],
+    ...releaseUrl ? [["\u{1F517} Release", link("View Draft", releaseUrl)]] : []
+  ]);
+  if (changelog) {
+    summary.addRaw("\n## \u{1F4CB} Changelog\n\n");
+    summary.addRaw(changelog);
+  }
+  await summary.write();
+}
 async function writeSummary(options) {
   const { result, commits, changelog, releaseUrl, releaseFiles, dryRun } = options;
   const summary2 = summary;
@@ -30620,22 +30741,22 @@ async function writeSummary(options) {
   }
   const rows = [];
   if (result.version) {
-    rows.push(["\u{1F3F7}\uFE0F New Tag", `\`${result.tag}\``]);
-    rows.push(["\u{1F4E6} Version", `\`${result.version}\``]);
+    rows.push(["\u{1F3F7}\uFE0F New Tag", code(result.tag)]);
+    rows.push(["\u{1F4E6} Version", code(result.version)]);
   }
   if (result.previousTag) {
-    rows.push(["\u23EE\uFE0F Previous Tag", `\`${result.previousTag}\``]);
+    rows.push(["\u23EE\uFE0F Previous Tag", code(result.previousTag)]);
   }
-  rows.push(["\u{1F4C8} Bump", result.bump === "none" ? "No bump" : `**${result.bump}**`]);
+  rows.push(["\u{1F4C8} Bump", result.bump === "none" ? "No bump" : `<strong>${result.bump}</strong>`]);
   rows.push(["\u{1F4DD} Commits Analyzed", `${commits.length}`]);
   if (result.isInitial) {
     rows.push(["\u{1F195} Initial Release", "Yes"]);
   }
   if (releaseUrl) {
-    rows.push(["\u{1F517} Release", `[View Release](${releaseUrl})`]);
+    rows.push(["\u{1F517} Release", link("View Release", releaseUrl)]);
   }
   if (releaseFiles.length > 0) {
-    rows.push(["\u{1F4CE} Release Files", releaseFiles.map((name) => `\`${name}\``).join(", ")]);
+    rows.push(["\u{1F4CE} Release Files", releaseFiles.map(code).join(", ")]);
   }
   summary2.addTable([
     [
@@ -30669,31 +30790,15 @@ async function writeSummary(options) {
   await summary2.write();
 }
 
-// src/release/tags.ts
-var semver = __toESM(require_semver2(), 1);
-function findLatestTag(tags) {
-  const valid4 = tags.filter((t) => semver.valid(t.version));
-  if (valid4.length === 0) return null;
-  valid4.sort((a, b) => semver.rcompare(a.version, b.version));
-  return valid4[0] ?? null;
-}
-function findPreviousTag(tags, current) {
-  return findLatestTag(tags.filter((t) => semver.valid(t.version) && semver.lt(t.version, current.version)));
-}
-function findTagOnCommit(tags, sha) {
-  const commit = sha.toLowerCase();
-  return findLatestTag(tags.filter((t) => t.sha.toLowerCase() === commit));
-}
-
 // src/release/title.ts
 function formatReleaseTitle(template, values) {
   return template.replaceAll("{{version}}", values.version).replaceAll("{{tag}}", values.tag);
 }
 
 // src/release/version.ts
-var semver2 = __toESM(require_semver2(), 1);
+var semver3 = __toESM(require_semver2(), 1);
 function calculateVersion(options) {
-  const { previousTag, prefix, bump, defaultBump, initialVersion, prerelease: prerelease2, prereleaseSuffix, bumpMinorPreMajor = false } = options;
+  const { previousTag, prefix, bump, defaultBump, initialVersion, prerelease: prerelease3, prereleaseSuffix, bumpMinorPreMajor = false } = options;
   let effectiveBump;
   if (bump === "none") {
     if (defaultBump === "false" || defaultBump === "none") {
@@ -30711,12 +30816,12 @@ function calculateVersion(options) {
     effectiveBump = bump;
   }
   if (!previousTag) {
-    const version = semver2.valid(initialVersion);
+    const version = semver3.valid(initialVersion);
     if (!version) {
       throw new Error(`Invalid initial version "${initialVersion}". Must be a valid semver string (e.g. "0.1.0").`);
     }
     const tag = `${prefix}${version}`;
-    if (prerelease2 && prereleaseSuffix) {
+    if (prerelease3 && prereleaseSuffix) {
       const preVersion = `${version}-${sanitizeIdentifier(prereleaseSuffix)}.0`;
       return {
         version: preVersion,
@@ -30737,7 +30842,7 @@ function calculateVersion(options) {
     };
   }
   const previousVersion = stripPrefix(previousTag, prefix);
-  const parsed = semver2.parse(previousVersion);
+  const parsed = semver3.parse(previousVersion);
   if (!parsed) {
     throw new Error(`Could not parse previous version "${previousVersion}" from tag "${previousTag}".`);
   }
@@ -30745,21 +30850,21 @@ function calculateVersion(options) {
     effectiveBump = "minor";
   }
   let nextVersion;
-  if (prerelease2 && prereleaseSuffix) {
+  if (prerelease3 && prereleaseSuffix) {
     const identifier = sanitizeIdentifier(prereleaseSuffix);
     if (parsed.prerelease.length > 0 && String(parsed.prerelease[0]) === identifier) {
       const currentLevel = parsed.patch > 0 ? "patch" : parsed.minor > 0 ? "minor" : "major";
       const bumpPriority = { none: 0, patch: 1, minor: 2, major: 3 };
       if (bumpPriority[effectiveBump] <= bumpPriority[currentLevel]) {
-        nextVersion = semver2.inc(parsed, "prerelease", identifier);
+        nextVersion = semver3.inc(parsed, "prerelease", identifier);
       } else {
-        nextVersion = semver2.inc(parsed, `pre${effectiveBump}`, identifier);
+        nextVersion = semver3.inc(parsed, `pre${effectiveBump}`, identifier);
       }
     } else {
-      nextVersion = semver2.inc(parsed, `pre${effectiveBump}`, identifier);
+      nextVersion = semver3.inc(parsed, `pre${effectiveBump}`, identifier);
     }
   } else {
-    nextVersion = semver2.inc(parsed, effectiveBump);
+    nextVersion = semver3.inc(parsed, effectiveBump);
   }
   if (!nextVersion) {
     throw new Error(`Failed to increment version "${previousVersion}" with bump "${effectiveBump}".`);
@@ -30774,7 +30879,7 @@ function calculateVersion(options) {
   };
 }
 function versionComponents(version) {
-  const parsed = semver2.parse(version);
+  const parsed = semver3.parse(version);
   if (!parsed) {
     throw new Error(`Could not parse version "${version}".`);
   }
@@ -30816,7 +30921,9 @@ function getConfig() {
     customRules: parseCustomRules(customRulesInput),
     includeBodyInChangelog: getBooleanInput("include-body-in-changelog"),
     changelogOtherSection: getInput("changelog-other-section"),
-    groupDependencyUpdates: getBooleanInput("group-dependency-updates"),
+    // getBooleanInput throws on an empty string, and unset means on for a rolling draft
+    groupDependencyUpdates: getInput("group-dependency-updates") ? getBooleanInput("group-dependency-updates") : void 0,
+    rollingDraft: getBooleanInput("rolling-draft"),
     bumpMinorPreMajor: getBooleanInput("bump-minor-pre-major"),
     majorTag: getBooleanInput("major-tag"),
     minorTag: getBooleanInput("minor-tag"),
@@ -30826,7 +30933,7 @@ function getConfig() {
 async function run() {
   const config = getConfig();
   setSecret(config.token);
-  if (!semver3.valid(config.initialVersion)) {
+  if (!semver4.valid(config.initialVersion)) {
     setFailed(`Invalid initial-version value: "${config.initialVersion}". Must be a valid semver string (e.g. "0.1.0").`);
     return;
   }
@@ -30854,6 +30961,15 @@ async function run() {
     setFailed("release-files requires create-release: true.");
     return;
   }
+  if (config.rollingDraft && !config.createRelease) {
+    setFailed("rolling-draft requires create-release: true.");
+    return;
+  }
+  if (config.rollingDraft && releaseFilePatterns.include.length > 0) {
+    setFailed("rolling-draft cannot be combined with release-files.");
+    return;
+  }
+  const rolling = config.rollingDraft && !config.prerelease;
   setOutput("release-assets", "[]");
   const currentBranch = getBranchFromRef(GITHUB_REF);
   if (isPullRequest(GITHUB_REF)) {
@@ -30907,7 +31023,9 @@ async function run() {
     setOutput("bump", "none");
     setOutput("previous-tag", latestTag.name);
     setOutput("previous-version", latestTag.version);
-    if (config.createRelease && !config.dryRun) {
+    if (rolling) {
+      await refreshDraftWithoutNewTag(tags, config);
+    } else if (config.createRelease && !config.dryRun) {
       await createMissingRelease(latestTag, tags, config, releaseFiles, commitRef);
     }
     return;
@@ -30942,6 +31060,9 @@ async function run() {
       setOutput("previous-tag", result.previousTag);
       setOutput("previous-version", result.previousVersion ?? "");
     }
+    if (rolling) {
+      await refreshDraftWithoutNewTag(tags, config);
+    }
     return;
   }
   info(`\u{1F680} New version: ${result.version}`);
@@ -30962,18 +31083,23 @@ async function run() {
     repositoryUrl,
     includeBody: config.includeBodyInChangelog,
     compareUrl: result.previousTag ? `${repositoryUrl}/compare/${result.previousTag}...${result.tag}` : void 0,
-    otherSectionTitle: config.changelogOtherSection,
+    // With a rolling draft, these two inputs only shape the draft
+    otherSectionTitle: rolling ? void 0 : config.changelogOtherSection,
     nonConventionalCommits: listNonConventionalCommits(rawCommits),
-    dependencyCommits: config.groupDependencyUpdates ? rawCommits : void 0
+    dependencyCommits: config.groupDependencyUpdates && !rolling ? rawCommits : void 0
   });
   setOutput("changelog", changelog);
   if (changelog) {
     info("\u{1F4CB} Changelog generated.");
     debug(changelog);
   }
+  const newTag = { name: result.tag, version: result.version, sha: commitRef };
   if (config.dryRun) {
     info("\u{1F3DC}\uFE0F Dry run mode \u2014 no tags or releases will be created.");
     setOutput("released", "false");
+    if (rolling) {
+      await refreshRollingDraft(newTag, tags, config);
+    }
     await writeSummary({
       result,
       commits,
@@ -30995,7 +31121,9 @@ async function run() {
   info(`\u2705 Tag ${result.tag} created successfully.`);
   await createFloatingTags(result.version, config.prefix, commitRef, config);
   let releaseUrl = null;
-  if (config.createRelease) {
+  if (rolling) {
+    releaseUrl = (await refreshRollingDraft(newTag, tags, config))?.releaseUrl ?? null;
+  } else if (config.createRelease) {
     info("\u{1F4E6} Creating GitHub Release...");
     const title = formatReleaseTitle(config.releaseTitle, { version: result.version, tag: result.tag });
     const release = await createRelease({
@@ -31053,9 +31181,54 @@ async function createMissingRelease(latestTag, tags, config, releaseFiles, commi
     title: formatReleaseTitle(config.releaseTitle, { version: latestTag.version, tag: latestTag.name }),
     body: changelog,
     draft: config.releaseDraft || files.length > 0,
-    prerelease: semver3.prerelease(latestTag.version) !== null
+    prerelease: semver4.prerelease(latestTag.version) !== null
   });
   await finishRelease(release, files, config, false);
+}
+async function refreshDraftWithoutNewTag(tags, config) {
+  const draft = await refreshRollingDraft(findStableTag(tags), tags, config);
+  if (draft) {
+    await writeDraftSummary(draft);
+  }
+}
+async function refreshRollingDraft(target, tags, config) {
+  if (!target) {
+    info("No stable tag to draft a release for.");
+    return null;
+  }
+  const releases = await listReleases({ token: config.token });
+  const baseline = findBaselineTag(tags, releases);
+  setOutput("release-baseline-tag", baseline?.name ?? "");
+  if (baseline?.name === target.name) {
+    info(`\u{1F4CC} ${target.name} is already published \u2014 nothing to release; leaving draft releases untouched.`);
+    return null;
+  }
+  const commits = (await getCommitsBetween(baseline?.sha ?? null, target.sha)).filter((c) => !isSkipCi(c.message));
+  const repositoryUrl = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}`;
+  const { changelog, body } = buildDraftBody(commits, mergeRules(config.customRules), {
+    repositoryUrl,
+    includeBody: config.includeBodyInChangelog,
+    compareUrl: baseline ? `${repositoryUrl}/compare/${baseline.name}...${target.name}` : void 0,
+    otherSectionTitle: config.changelogOtherSection || "\u{1F4DD} Other Changes",
+    groupDependencies: config.groupDependencyUpdates !== false
+  });
+  setOutput("release-changelog", changelog);
+  const draft = { tag: target.name, baselineTag: baseline?.name ?? null, changelog };
+  if (config.dryRun) {
+    info(`\u{1F3DC}\uFE0F The draft release would point at ${target.name} and cover the changes since ${baseline?.name ?? "the first commit"}:`);
+    info(withCommandsStopped(changelog));
+    return { ...draft, releaseUrl: null };
+  }
+  const drafts = findRollingDrafts(releases, config.prefix);
+  if (drafts.length > 1) {
+    warning(`Found ${drafts.length} rolling draft releases for prefix "${config.prefix}" \u2014 updating the newest (${drafts[0]?.tag}).`);
+  }
+  const title = formatReleaseTitle(config.releaseTitle, { version: target.version, tag: target.name });
+  const existing = drafts[0];
+  const releaseUrl = existing ? await updateRelease({ token: config.token, id: existing.id, tag: target.name, title, body }) : (await createRelease({ token: config.token, tag: target.name, title, body, draft: true, prerelease: false })).htmlUrl;
+  info(`\u2705 Draft release ${existing ? "updated" : "created"}: ${releaseUrl}`);
+  setOutput("release-url", releaseUrl);
+  return { ...draft, releaseUrl };
 }
 async function finishRelease(release, files, config, replace) {
   let releaseUrl = release.htmlUrl;
@@ -31084,7 +31257,7 @@ async function resolveReleaseFiles(patterns) {
   return files;
 }
 async function createFloatingTags(version, prefix, sha, config) {
-  const parsed = semver3.parse(version);
+  const parsed = semver4.parse(version);
   if (!parsed) return;
   if (parsed.prerelease.length > 0) {
     debug("Skipping floating tags for prerelease version.");
